@@ -3,9 +3,11 @@ import { env } from './config/env.js';
 import { connectDb, disconnectDb } from './config/db.js';
 import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
+import { attachSocketServer } from './sockets/index.js';
 
 await connectDb();
-const server = http.createServer(createApp()); // http.Server is ready for Socket.IO in Phase 2
+const server = http.createServer(createApp());
+attachSocketServer(server);
 
 server.listen(env.PORT, () => logger.info(`Vaani API listening on :${env.PORT}`, { env: env.NODE_ENV }));
 

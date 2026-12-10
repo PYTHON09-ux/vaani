@@ -5,6 +5,7 @@ import { revokeSession } from '../services/session.service.js';
 import { issueCsrfToken } from '../middleware/csrf.js';
 import { clearSessionCookie, setSessionCookie } from '../utils/cookies.js';
 import { env } from '../config/env.js';
+import { disconnectSession } from '../services/realtime.js';
 
 export const csrf = (req, res) => ok(res, { csrfToken: issueCsrfToken(req, res) });
 
@@ -28,6 +29,7 @@ export const me = (req, res) => ok(res, { user: req.auth.user.toSelf() });
 
 export const logout = asyncHandler(async (req, res) => {
   await revokeSession(req.auth.user._id, req.auth.session._id);
+  disconnectSession(req.auth.session._id);
   clearSessionCookie(res);
   ok(res, { loggedOut: true });
 });

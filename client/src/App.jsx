@@ -2,6 +2,10 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { bootstrap } from './features/auth/authSlice.js';
+import { startRealtime } from './features/chat/realtime.js';
+import { store } from './store/index.js';
+import ChatsLayout from './pages/ChatsLayout.jsx';
+import ChatView from './components/chat/ChatView.jsx';
 import { Spinner } from './components/common/ui.jsx';
 import AppShell from './layouts/AppShell.jsx';
 import Welcome from './pages/Welcome.jsx';
@@ -31,8 +35,10 @@ function Private({ children, setup = false }) {
 
 export default function App() {
   const dispatch = useDispatch();
-  const { bootstrapped, bootstrapError } = useSelector((s) => s.auth);
+  const { bootstrapped, bootstrapError, user } = useSelector((s) => s.auth);
   useEffect(() => { dispatch(bootstrap()); }, [dispatch]);
+  const realtimeUser = user?.status === 'active' ? user.id : null;
+  useEffect(() => (realtimeUser ? startRealtime(store, realtimeUser) : undefined), [realtimeUser]);
 
   if (!bootstrapped) return <div className="grid h-full place-items-center text-brand"><Spinner className="h-6 w-6" /></div>;
   if (bootstrapError) {
@@ -50,7 +56,10 @@ export default function App() {
       <Route path="/verify" element={<Public><OtpPage /></Public>} />
       <Route path="/setup" element={<Private setup><ProfileSetup /></Private>} />
       <Route path="/app" element={<Private><AppShell /></Private>}>
-        <Route index element={<ChatsHome />} />
+        <Route element={<ChatsLayout />}>
+          <Route index element={<ChatsHome />} />
+          <Route path="c/:id" element={<ChatView />} />
+        </Route>
         <Route path="profile" element={<ProfilePage />} />
         <Route path="settings/devices" element={<DevicesPage />} />
       </Route>

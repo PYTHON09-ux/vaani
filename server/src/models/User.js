@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema(
     displayName: { type: String, trim: true, maxlength: 50 },
     about: { type: String, trim: true, maxlength: 140, default: '' },
     avatarUrl: { type: String, default: null }, // populated in Phase 3 (object storage)
+    lastSeenAt: { type: Date, default: null },
     status: { type: String, enum: ['pending_profile', 'active', 'suspended', 'deleted'], default: 'pending_profile', index: true },
   },
   { timestamps: true }
@@ -29,3 +30,13 @@ userSchema.methods.toSelf = function toSelf() {
 };
 
 export const User = mongoose.model('User', userSchema);
+
+// What OTHER users may see. Never includes email. Presence fields are added by the caller
+// after privacy checks (privacy settings are enforced here in Phase 6).
+export const toPublic = (u) => ({
+  id: u._id.toString(),
+  username: u.username,
+  displayName: u.displayName,
+  about: u.about,
+  avatarUrl: u.avatarUrl,
+});

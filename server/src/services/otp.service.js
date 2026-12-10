@@ -86,7 +86,7 @@ export async function verifyChallenge({ challengeId, code }) {
       consumedAt: null,
       invalidatedAt: null,
       expiresAt: { $gt: now },
-      $expr: { $lt: ['$attempts', '$maxAttempts'] },
+      attempts: { $lt: env.OTP_MAX_ATTEMPTS },
     },
     { $inc: { attempts: 1 } },
     { new: true }

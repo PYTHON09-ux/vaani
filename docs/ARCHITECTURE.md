@@ -1,7 +1,7 @@
 # Vaani — Architecture (Phase 1)
 
 ## System
-React (Vite) SPA → Express REST API (+ Socket.IO from Phase 2) → MongoDB. Redis (presence, rate limits, BullMQ) and S3-compatible storage arrive in Phases 2–3. Brevo is used only for transactional email.
+React (Vite) SPA → Express REST API (+ Socket.IO from Phase 2) → MongoDB. Redis (shared presence, rate limits, BullMQ) arrives in Phase 7 or when we run more than one instance; S3-compatible storage in Phase 3. Brevo is used only for transactional email.
 
 ## Key decisions
 - **Sessions, not JWT**: opaque 256-bit token in an HttpOnly cookie, SHA-256 hash stored in MongoDB. Instant revocation, rotation on every login.
@@ -27,11 +27,15 @@ React (Vite) SPA → Express REST API (+ Socket.IO from Phase 2) → MongoDB. Re
 | GET | /api/devices | session |
 | DELETE | /api/devices/:id | session |
 | POST | /api/devices/logout-others | session |
+| GET | /api/users/search?q= | active profile |
+| GET | /api/conversations | active profile |
+| POST | /api/conversations `{userId}` | active profile (find-or-create direct chat) |
+| GET | /api/conversations/:id/messages?before=&limit= | member |
 
 Responses: `{ success: true, data }` or `{ success: false, error: { code, message, details? } }`.
 
-## Socket.IO plan (Phase 2)
-Handshake authenticated from the same `vaani_sid` cookie; each user joins `user:<id>`; conversation rooms joined only after a server-side membership check; every event re-authorised on the server.
+## Real-time (Phase 2, implemented)
+REST for reads and conversation creation; Socket.IO for sending and live updates, with MongoDB as the source of truth. See `docs/SOCKET_EVENTS.md`. Messages carry a client-generated `clientId` so retries never duplicate. Every handler re-checks conversation membership on the server.
 
 ## Impact of E2EE on other features (decided now, built in Phase 6)
 - **Search**: server-side message search is impossible over ciphertext → client-side local index only; server searches users/groups/metadata.

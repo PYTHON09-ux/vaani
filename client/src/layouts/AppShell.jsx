@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../features/auth/authSlice.js';
 import { Avatar, Logo, ThemeToggle } from '../components/common/ui.jsx';
@@ -16,6 +16,7 @@ export default function AppShell() {
   const user = useSelector((s) => s.auth.user);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const inChat = !!useMatch('/app/c/:id'); // give the open chat the full mobile screen
   const signOut = async () => { await dispatch(logout()); navigate('/', { replace: true }); };
 
   return (
@@ -42,7 +43,7 @@ export default function AppShell() {
 
       <main className="min-h-0 flex-1 overflow-y-auto"><Outlet /></main>
 
-      <nav aria-label="Primary" className="flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Primary" className={`${inChat ? 'hidden' : 'flex'} border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden`}>
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `flex-1 py-3 text-center text-sm font-medium ${isActive ? 'text-brand' : 'text-muted'}`}>{n.label}</NavLink>
         ))}
