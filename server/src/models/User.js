@@ -1,0 +1,31 @@
+import mongoose from 'mongoose';
+
+const userSchema = new mongoose.Schema(
+  {
+    // Internal immutable identifier is `_id`. Email is private and never exposed to other users.
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true, immutable: false },
+    emailVerifiedAt: { type: Date, required: true },
+    // Public handle. Sparse so users who haven't finished setup don't collide on null.
+    username: { type: String, unique: true, sparse: true, lowercase: true, trim: true, minlength: 3, maxlength: 24 },
+    displayName: { type: String, trim: true, maxlength: 50 },
+    about: { type: String, trim: true, maxlength: 140, default: '' },
+    avatarUrl: { type: String, default: null }, // populated in Phase 3 (object storage)
+    status: { type: String, enum: ['pending_profile', 'active', 'suspended', 'deleted'], default: 'pending_profile', index: true },
+  },
+  { timestamps: true }
+);
+
+userSchema.methods.toSelf = function toSelf() {
+  return {
+    id: this._id.toString(),
+    email: this.email,
+    username: this.username ?? null,
+    displayName: this.displayName ?? null,
+    about: this.about,
+    avatarUrl: this.avatarUrl,
+    status: this.status,
+    createdAt: this.createdAt,
+  };
+};
+
+export const User = mongoose.model('User', userSchema);

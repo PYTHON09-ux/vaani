@@ -1,0 +1,60 @@
+import { useEffect } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { bootstrap } from './features/auth/authSlice.js';
+import { Spinner } from './components/common/ui.jsx';
+import AppShell from './layouts/AppShell.jsx';
+import Welcome from './pages/Welcome.jsx';
+import EmailPage from './pages/EmailPage.jsx';
+import OtpPage from './pages/OtpPage.jsx';
+import ProfileSetup from './pages/ProfileSetup.jsx';
+import ChatsHome from './pages/ChatsHome.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
+import DevicesPage from './pages/DevicesPage.jsx';
+
+// Where should a signed-in user land? Incomplete profiles must finish setup first.
+const home = (user) => (user.status === 'pending_profile' ? '/setup' : '/app');
+
+function Public({ children }) {
+  const user = useSelector((s) => s.auth.user);
+  return user ? <Navigate to={home(user)} replace /> : children;
+}
+
+function Private({ children, setup = false }) {
+  const user = useSelector((s) => s.auth.user);
+  if (!user) return <Navigate to="/login" replace />;
+  const needsSetup = user.status === 'pending_profile';
+  if (setup && !needsSetup) return <Navigate to="/app" replace />;
+  if (!setup && needsSetup) return <Navigate to="/setup" replace />;
+  return children;
+}
+
+export default function App() {
+  const dispatch = useDispatch();
+  const { bootstrapped, bootstrapError } = useSelector((s) => s.auth);
+  useEffect(() => { dispatch(bootstrap()); }, [dispatch]);
+
+  if (!bootstrapped) return <div className="grid h-full place-items-center text-brand"><Spinner className="h-6 w-6" /></div>;
+  if (bootstrapError) {
+    return (
+      <div className="grid h-full place-items-center p-6 text-center">
+        <div><p className="font-semibold">Can't reach Vaani right now.</p><p className="mt-1 text-muted">Check your connection, then reload.</p></div>
+      </div>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route path="/" element={<Public><Welcome /></Public>} />
+      <Route path="/login" element={<Public><EmailPage /></Public>} />
+      <Route path="/verify" element={<Public><OtpPage /></Public>} />
+      <Route path="/setup" element={<Private setup><ProfileSetup /></Private>} />
+      <Route path="/app" element={<Private><AppShell /></Private>}>
+        <Route index element={<ChatsHome />} />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route path="settings/devices" element={<DevicesPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f4f5fb; --surface: #ffffff; --ink: #14142b; --muted: #62627a; --line: #e2e4f0;
+  --brand: #3f3fd9; --brand-ink: #ffffff; --marigold: #ffb703; --danger: #c62828;
+}
+.dark {
+  --bg: #0e0e1f; --surface: #17172e; --ink: #ececfa; --muted: #9696b3; --line: #2a2a47;
+  --brand: #8c8cff; --brand-ink: #0e0e1f; --marigold: #ffc933; --danger: #ff8a80;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: theme('fontFamily.sans'); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
