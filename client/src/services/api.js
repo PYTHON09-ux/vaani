@@ -8,7 +8,7 @@ export class ApiClientError extends Error {
 }
 
 // Relative path: Vercel (or the Vite dev server) proxies it to the backend
-const API_BASE = 'https://vaani-production-cbf7d672.up.railway.app/api';
+const API_BASE = '/api';
 
 let csrfToken = null;
 async function getCsrf(force = false) {
