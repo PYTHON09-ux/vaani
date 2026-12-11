@@ -10,7 +10,7 @@ export class ApiClientError extends Error {
 let csrfToken = null;
 async function getCsrf(force = false) {
   if (!csrfToken || force) {
-    const res = await fetch('/api/auth/csrf', { credentials: 'include' });
+    const res = await fetch('https://vaani-production-cbf7d672.up.railway.app/api/auth/csrf', { credentials: 'include' });
     csrfToken = (await res.json()).data.csrfToken;
   }
   return csrfToken;
