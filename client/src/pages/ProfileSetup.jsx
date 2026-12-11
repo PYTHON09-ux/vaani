@@ -51,7 +51,7 @@ export default function ProfileSetup() {
           error={errors.username?.message || (avail && !avail.available ? avail.reason : undefined)} hint={hint} {...register('username')} />
         <Field id="displayName" label="Display name" autoComplete="name" placeholder="Ravi Kulkarni" error={errors.displayName?.message} {...register('displayName')} />
         <Field id="about" label="About (optional)" placeholder="Hey there! I'm on Vaani." error={errors.about?.message} {...register('about')} />
-        <p className="text-xs text-muted">Profile photos arrive with media storage in the next phase.</p>
+        <p className="text-xs text-muted">You can add a profile photo from your Profile page after setup.</p>
         {serverError && <p role="alert" className="text-sm text-danger">{serverError}</p>}
         <Button type="submit" loading={isSubmitting} className="w-full">Finish setup</Button>
       </form>

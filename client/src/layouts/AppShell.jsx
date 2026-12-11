@@ -28,7 +28,7 @@ export default function AppShell() {
         </nav>
         <div className="mt-auto space-y-3">
           <div className="flex items-center gap-3 px-2">
-            <Avatar name={user.displayName || user.username} />
+            <Avatar name={user.displayName || user.username} mediaId={user.avatarId} />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{user.displayName}</p>
               <p className="truncate text-xs text-muted">@{user.username}</p>

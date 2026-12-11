@@ -4,10 +4,18 @@ let socket = null;
 
 export const getSocket = () => socket;
 
-export function connectSocket() {
+// Production goes through the Vercel rewrite proxy, which cannot carry WebSocket upgrades, so the
+// built app uses long-polling only. Dev (Vite proxy) keeps WebSocket. Set VITE_SOCKET_TRANSPORT=websocket
+// at build time once the client talks to the API directly (e.g. api.yourdomain.com).
+// `import.meta.env` is undefined under Node, where the tests drive this module.
+const pollingOnly = !!import.meta.env?.PROD && import.meta.env?.VITE_SOCKET_TRANSPORT !== 'websocket';
+
+// `target`/`extra` let tests connect to a real server from Node; the app calls connectSocket() with no arguments.
+export function connectSocket(target, extra = {}) {
   if (socket) return socket;
-  // Production goes through the Vercel proxy, so use long-polling only
-socket = io({ withCredentials: true, transports: ['polling'], upgrade: false });
+  const transport = pollingOnly ? { transports: ['polling'], upgrade: false } : { transports: ['websocket', 'polling'] };
+  const opts = { withCredentials: true, ...transport, ...extra };
+  socket = target ? io(target, opts) : io(opts);
   return socket;
 }
 

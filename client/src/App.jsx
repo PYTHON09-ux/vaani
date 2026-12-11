@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { bootstrap } from './features/auth/authSlice.js';
 import { startRealtime } from './features/chat/realtime.js';
 import { store } from './store/index.js';
+import JoinPage from './pages/JoinPage.jsx';
 import ChatsLayout from './pages/ChatsLayout.jsx';
 import ChatView from './components/chat/ChatView.jsx';
 import { Spinner } from './components/common/ui.jsx';
@@ -55,6 +56,7 @@ export default function App() {
       <Route path="/login" element={<Public><EmailPage /></Public>} />
       <Route path="/verify" element={<Public><OtpPage /></Public>} />
       <Route path="/setup" element={<Private setup><ProfileSetup /></Private>} />
+      <Route path="/join/:token" element={<Private><JoinPage /></Private>} />
       <Route path="/app" element={<Private><AppShell /></Private>}>
         <Route element={<ChatsLayout />}>
           <Route index element={<ChatsHome />} />

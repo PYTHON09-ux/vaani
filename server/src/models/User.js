@@ -9,7 +9,7 @@ const userSchema = new mongoose.Schema(
     username: { type: String, unique: true, sparse: true, lowercase: true, trim: true, minlength: 3, maxlength: 24 },
     displayName: { type: String, trim: true, maxlength: 50 },
     about: { type: String, trim: true, maxlength: 140, default: '' },
-    avatarUrl: { type: String, default: null }, // populated in Phase 3 (object storage)
+    avatarId: { type: mongoose.Schema.Types.ObjectId, ref: 'Attachment', default: null },
     lastSeenAt: { type: Date, default: null },
     status: { type: String, enum: ['pending_profile', 'active', 'suspended', 'deleted'], default: 'pending_profile', index: true },
   },
@@ -23,7 +23,7 @@ userSchema.methods.toSelf = function toSelf() {
     username: this.username ?? null,
     displayName: this.displayName ?? null,
     about: this.about,
-    avatarUrl: this.avatarUrl,
+    avatarId: this.avatarId ? this.avatarId.toString() : null,
     status: this.status,
     createdAt: this.createdAt,
   };
@@ -38,5 +38,5 @@ export const toPublic = (u) => ({
   username: u.username,
   displayName: u.displayName,
   about: u.about,
-  avatarUrl: u.avatarUrl,
+  avatarId: u.avatarId ? u.avatarId.toString() : null,
 });

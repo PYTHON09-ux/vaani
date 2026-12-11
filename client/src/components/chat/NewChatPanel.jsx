@@ -51,7 +51,7 @@ export default function NewChatPanel({ onClose }) {
           {users?.map((u) => (
             <li key={u.id}>
               <button onClick={() => start(u)} className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-bg">
-                <Avatar name={u.displayName || u.username} />
+                <Avatar name={u.displayName || u.username} mediaId={u.avatarId} />
                 <span className="min-w-0"><span className="block truncate font-semibold">{u.displayName}</span><span className="block truncate text-sm text-muted">@{u.username}</span></span>
               </button>
             </li>

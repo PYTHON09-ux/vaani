@@ -1,4 +1,4 @@
-# Socket.IO events (Phase 2)
+# Socket.IO events (Phases 2–3)
 
 **Handshake:** same-origin, authenticated by the HttpOnly `vaani_sid` cookie. The server checks the `Origin` header against `CLIENT_ORIGIN`, loads the session, and requires `status: active`. Identity is taken from the session only. Each socket joins `user:<userId>` and `session:<sessionId>`; revoking a session (device sign-out / logout) disconnects its sockets.
 
@@ -7,11 +7,12 @@
 ## Client → server
 | Event | Payload | Ack data |
 |---|---|---|
-| `message:send` | `{ conversationId, clientId, text, replyToId? }` | `{ message }` (idempotent on `clientId`) |
+| `message:send` | `{ conversationId, clientId, text?, replyToId?, attachmentIds?, stickerId? }` (at least one of text/attachments/sticker; a sticker stands alone) | `{ message }` (idempotent on `clientId`) |
 | `message:edit` | `{ messageId, text }` (own message, within 15 min) | `{ message }` |
 | `message:delete` | `{ messageId }` (own message; content is erased) | `{ messageId }` |
 | `message:react` | `{ messageId, emoji \| null }` (one reaction per user) | `{ messageId, reactions }` |
 | `message:read` | `{ conversationId, upToMessageId }` | `{ updated, unreadCount }` |
+| `message:pin` | `{ messageId, pinned }` (max 3 pins; group permission applies) | `{ conversationId, messageId, pinnedAt, pinnedBy }` |
 | `typing:start` / `typing:stop` | `{ conversationId }` | `{}` |
 
 ## Server → client
@@ -21,16 +22,24 @@
 | `message:edit` | `{ message }` | all members |
 | `message:delete` | `{ conversationId, messageId }` | all members |
 | `message:react` | `{ conversationId, messageId, reactions: [{emoji, userIds}] }` | all members |
-| `message:delivered` | `{ conversationId, messageIds, at }` | the sender |
-| `message:read` | `{ conversationId, readerId, upToMessageId, at, unreadCount }` | all members |
+| `message:delivered` | `{ conversationId, statuses: [{id, status}] }` | the sender |
+| `message:read` | `{ conversationId, readerId, upToMessageId, at, unreadCount, statuses: [{id, status}] }` | all members |
+| `message:pin` | `{ conversationId, messageId, pinnedAt, pinnedBy }` | all members |
+| `message:expired` | `{ conversationId, messageIds }` | all members |
+| `conversation:changed` | `{ conversationId }` (group info, members, roles, settings or disappearing timer changed: refetch) | all members, including newly added ones |
+| `conversation:removed` | `{ conversationId }` | the removed/leaving user |
 | `typing:start` / `typing:stop` | `{ conversationId, userId }` | the other members |
 | `presence:update` | `{ userId, online, lastSeenAt }` | users sharing a conversation with them |
 
-**Message status:** `sending` and `failed` exist only on the client; the server reports `sent`, `delivered` (recipient had a live socket when sent, or later connected) and `read`.
+**Message status:** `sending` and `failed` exist only on the client. The server computes `sent` / `delivered` / `read` per message from per-recipient receipts, so in a group a message is `delivered` / `read` only once **every** recipient has it. Clients only ever move a status forward.
+
+**Changed since Phase 2 (breaking for any custom client):** `message:delivered` now carries `statuses` instead of `messageIds`; `message:read` gained `statuses`; message objects gained `type` (`text|media|sticker|system`), `attachments`, `sticker`, `system`, `expiresAt`, `pinnedAt`; conversation summaries gained `title`, `avatarId`, `group`, `disappearingSeconds` (and `peer` is now direct-chat only); `avatarUrl` became `avatarId`.
 
 `conversation:join/leave` from the original spec are not needed for 1:1 chats because delivery is by per-user rooms; they return with groups in Phase 3.
 
 ## Known limitations
 - Presence and the socket registry are in-process memory. Running more than one API instance needs the Socket.IO Redis adapter and Redis-backed presence (Phase 7).
 - Privacy controls for last seen, online status, read receipts and typing are **not enforced yet** (Phase 6); everyone you chat with sees them.
-- Receipts are single-recipient (`deliveredAt`/`readAt` on the message). Groups will need a per-recipient receipt collection, with a migration.
+- Receipts are arrays on the message (`recipients`, `deliveredTo`, `readBy`), snapshotted at send time. Fine for groups of up to 256; a very large broadcast model would need a separate collection.
+- Presence is shared only with 1:1 contacts, not with every group co-member.
+- The typing-event membership cache lasts 30 s, and is cleared in-process on membership changes; other API instances learn within 30 s.

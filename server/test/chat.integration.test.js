@@ -5,7 +5,7 @@ import http from 'node:http';
 import mongoose from 'mongoose';
 import { io as connect } from 'socket.io-client';
 
-const URI = process.env.TEST_MONGODB_URI;
+const URI = process.env.TEST_MONGODB_URI && process.env.TEST_MONGODB_URI.replace(/(\/[^/?]+)(\?|$)/, '$1_chat$2'); // separate DB per test file (files run in parallel)
 const skip = !URI && 'TEST_MONGODB_URI not set';
 
 let base, server, A, B, C, cookieA, cookieB, cookieC, sessA, sessB;
@@ -206,7 +206,7 @@ test('offline recipient: sent → delivered on reconnect; presence updates; revo
 
   const delivered = wait(sa, 'message:delivered');
   sb = await open(cookieB);
-  assert.ok((await delivered).messageIds.includes(ack.data.message.id));
+  assert.ok((await delivered).statuses.some((x) => x.id === ack.data.message.id && x.status === 'delivered'));
 
   const dropped = wait(sb, 'disconnect');
   const r = await api(`/devices/${sessB._id}`, cookieA, { method: 'DELETE' });

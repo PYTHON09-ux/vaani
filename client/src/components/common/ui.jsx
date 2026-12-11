@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 import { useTheme } from '../../hooks/useTheme.js';
+import { useMediaUrl } from '../../hooks/useMediaUrl.js';
 
 export function Logo({ className = '' }) {
   // Wordmark: serif display face; the marigold dot is the app's single recurring accent.
@@ -60,7 +61,9 @@ export function ThemeToggle({ className = '' }) {
   );
 }
 
-export function Avatar({ name = '?', size = 'h-10 w-10' }) {
+export function Avatar({ name = '?', size = 'h-10 w-10', mediaId = null }) {
+  const { url } = useMediaUrl(mediaId);
+  if (url) return <img src={url} alt="" className={`${size} shrink-0 rounded-full object-cover`} />;
   return (
     <span aria-hidden className={`${size} grid shrink-0 place-items-center rounded-full bg-brand font-semibold text-brand-ink`}>
       {name.trim().charAt(0).toUpperCase() || '?'}

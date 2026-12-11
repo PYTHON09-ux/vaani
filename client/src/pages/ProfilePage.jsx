@@ -3,7 +3,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { Avatar, Button, Field } from '../components/common/ui.jsx';
+import { Button, Field } from '../components/common/ui.jsx';
+import AvatarUploader from '../components/common/AvatarUploader.jsx';
 import { saveProfile } from '../features/auth/authSlice.js';
 
 const schema = z.object({ displayName: z.string().trim().min(1, 'Enter a name').max(50), about: z.string().trim().max(140).optional() });
@@ -26,9 +27,9 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto max-w-lg p-6">
       <h1 className="font-display text-2xl font-semibold">Profile</h1>
-      <div className="mt-6 flex items-center gap-4">
-        <Avatar name={user.displayName} size="h-16 w-16 text-2xl" />
-        <div><p className="font-semibold">@{user.username}</p><p className="text-sm text-muted">{user.email} · visible only to you</p></div>
+      <div className="mt-6 space-y-2">
+        <AvatarUploader user={user} />
+        <p className="text-sm text-muted">@{user.username} · {user.email} (visible only to you)</p>
       </div>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-4">
         <Field id="displayName" label="Display name" error={errors.displayName?.message} {...register('displayName')} />

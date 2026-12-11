@@ -1,0 +1,21 @@
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { ok } from '../utils/response.js';
+import * as g from '../services/group.service.js';
+import { getConversationDetails, setDisappearing } from '../services/conversation.service.js';
+import { listPins } from '../services/message.service.js';
+
+const me = (req) => req.auth.user;
+export const create = asyncHandler(async (req, res) => ok(res, { conversation: await g.createGroup(me(req), req.body) }, 201));
+export const update = asyncHandler(async (req, res) => ok(res, { conversation: await g.updateGroup(me(req), req.params.id, req.body) }));
+export const addMembers = asyncHandler(async (req, res) => ok(res, { conversation: await g.addMembers(me(req), req.params.id, req.body.userIds) }));
+export const removeMember = asyncHandler(async (req, res) => ok(res, await g.removeMember(me(req), req.params.id, req.params.userId)));
+export const leave = asyncHandler(async (req, res) => ok(res, await g.leaveGroup(me(req), req.params.id)));
+export const setRole = asyncHandler(async (req, res) => ok(res, await g.setMemberRole(me(req), req.params.id, req.params.userId, req.body.role)));
+export const createInvite = asyncHandler(async (req, res) => ok(res, { invite: await g.createInvite(me(req), req.params.id, req.body) }, 201));
+export const listInvites = asyncHandler(async (req, res) => ok(res, { invites: await g.listInvites(me(req), req.params.id) }));
+export const revokeInvite = asyncHandler(async (req, res) => ok(res, await g.revokeInvite(me(req), req.params.id, req.params.inviteId)));
+export const previewInvite = asyncHandler(async (req, res) => ok(res, { invite: await g.previewInvite(me(req), req.params.token) }));
+export const joinInvite = asyncHandler(async (req, res) => ok(res, await g.joinByInvite(me(req), req.params.token)));
+export const details = asyncHandler(async (req, res) => ok(res, await getConversationDetails(me(req), req.params.id)));
+export const disappearing = asyncHandler(async (req, res) => ok(res, { conversation: await setDisappearing(me(req), req.params.id, req.body.seconds) }));
+export const pins = asyncHandler(async (req, res) => ok(res, { messages: await listPins(me(req), req.params.id) }));

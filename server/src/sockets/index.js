@@ -10,7 +10,7 @@ import { Conversation } from '../models/Conversation.js';
 import { User } from '../models/User.js';
 import { emitToUsers, setIo, sessionRoom, trackConnect, trackDisconnect, userRoom } from '../services/realtime.js';
 import * as messages from '../services/message.service.js';
-import { requireMembership } from '../services/conversation.service.js';
+import { typingTargets } from '../services/membership.js';
 import * as v from '../validators.chat.js';
 
 // Small per-socket token bucket so one client can't flood the server.
@@ -27,20 +27,8 @@ function bucket(capacity, refillMs) {
   };
 }
 
-// Short-lived membership cache so typing events don't hit the DB every keystroke.
-const memberCache = new Map();
-async function membersOf(userId, conversationId) {
-  const key = `${userId}:${conversationId}`;
-  const hit = memberCache.get(key);
-  if (hit && hit.exp > Date.now()) return hit.members;
-  const convo = await requireMembership(userId, conversationId);
-  memberCache.set(key, { members: convo.members, exp: Date.now() + 60_000 });
-  if (memberCache.size > 5000) memberCache.clear();
-  return convo.members;
-}
-
 async function peersOf(userId) {
-  const convos = await Conversation.find({ members: userId }).select('members').lean();
+  const convos = await Conversation.find({ members: userId, type: 'direct' }).select('members').lean(); // presence is only shared with 1:1 contacts
   return [...new Set(convos.flatMap((c) => c.members.map(String)))].filter((id) => id !== userId.toString());
 }
 
@@ -101,12 +89,13 @@ export function attachSocketServer(httpServer) {
     });
     on('message:edit', v.editPayload, actionBudget, async (p) => ({ message: await messages.editMessage(user, p) }));
     on('message:delete', v.deletePayload, actionBudget, (p) => messages.deleteMessage(user, p));
+    on('message:pin', v.pinPayload, actionBudget, (p) => messages.setPinned(user, p));
     on('message:react', v.reactPayload, actionBudget, (p) => messages.reactToMessage(user, p));
     on('message:read', v.readPayload, actionBudget, (p) => messages.markRead(user, p));
 
     for (const evt of ['typing:start', 'typing:stop']) {
       on(evt, v.typingPayload, actionBudget, async ({ conversationId }) => {
-        const members = await membersOf(user._id, conversationId);
+        const members = await typingTargets(user._id, conversationId);
         emitToUsers(members.filter((m) => !m.equals(user._id)), evt, { conversationId, userId: user._id.toString() });
         return {};
       });

@@ -31,6 +31,21 @@ React (Vite) SPA → Express REST API (+ Socket.IO from Phase 2) → MongoDB. Re
 | GET | /api/conversations | active profile |
 | POST | /api/conversations `{userId}` | active profile (find-or-create direct chat) |
 | GET | /api/conversations/:id/messages?before=&limit= | member |
+| GET | /api/conversations/:id | member (summary + group members/roles) |
+| GET | /api/conversations/:id/pins | member |
+| PUT | /api/conversations/:id/disappearing `{seconds}` | member (admin in groups) |
+| POST | /api/groups | active profile |
+| PATCH | /api/groups/:id | per-field permission (info vs settings) |
+| POST | /api/groups/:id/members | admin, or members if allowed |
+| DELETE | /api/groups/:id/members/:userId | owner/admin (hierarchy enforced) |
+| PUT | /api/groups/:id/members/:userId/role | owner/admin (see MEDIA.md) |
+| POST | /api/groups/:id/leave | member |
+| POST/GET | /api/groups/:id/invites | admin |
+| DELETE | /api/groups/:id/invites/:inviteId | admin |
+| GET/POST | /api/invites/:token, /api/invites/:token/join | signed-in user |
+| POST | /api/media/uploads, /api/media/uploads/:id/complete | member / owner |
+| GET | /api/media/:id/url | member (avatars: any signed-in user) |
+| GET/PUT/DELETE | /api/stickers/library, /search, /packs/:id/install, /:id/favorite, /:id/image | signed-in user |
 
 Responses: `{ success: true, data }` or `{ success: false, error: { code, message, details? } }`.
 
