@@ -6,8 +6,8 @@ export const getSocket = () => socket;
 
 export function connectSocket() {
   if (socket) return socket;
-  // Same-origin (Vite proxy in dev). Auth is the HttpOnly session cookie; nothing is sent from JS.
-  socket = io({ withCredentials: true, transports: ['websocket', 'polling'] });
+  // Production goes through the Vercel proxy, so use long-polling only
+socket = io({ withCredentials: true, transports: ['polling'], upgrade: false });
   return socket;
 }
 

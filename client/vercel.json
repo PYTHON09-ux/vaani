@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://vaani-production-cbf7d672.up.railway.app/api/:path*" },
+    { "source": "/socket.io/", "destination": "https://vaani-production-cbf7d672.up.railway.app/socket.io/" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
-}
+}   
