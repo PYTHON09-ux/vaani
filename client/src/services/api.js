@@ -7,10 +7,13 @@ export class ApiClientError extends Error {
   }
 }
 
+// Relative path: Vercel (or the Vite dev server) proxies it to the backend
+const API_BASE = '/api';
+
 let csrfToken = null;
 async function getCsrf(force = false) {
   if (!csrfToken || force) {
-    const res = await fetch('https://vaani-production-cbf7d672.up.railway.app/api/auth/csrf', { credentials: 'include' });
+    const res = await fetch(`${API_BASE}/auth/csrf`, { credentials: 'include' });
     csrfToken = (await res.json()).data.csrfToken;
   }
   return csrfToken;
@@ -23,7 +26,7 @@ export async function api(path, { method = 'GET', body, _retry = false } = {}) {
 
   let res;
   try {
-    res = await fetch(`https://vaani-production-cbf7d672.up.railway.app/api${path}`, { method, headers, credentials: 'include', body: body !== undefined ? JSON.stringify(body) : undefined });
+    res = await fetch(`${API_BASE}${path}`, { method, headers, credentials: 'include', body: body !== undefined ? JSON.stringify(body) : undefined });
   } catch {
     throw new ApiClientError(0, { code: 'NETWORK', message: "You're offline or the server is unreachable." });
   }
