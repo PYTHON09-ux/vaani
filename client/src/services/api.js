@@ -23,7 +23,7 @@ export async function api(path, { method = 'GET', body, _retry = false } = {}) {
 
   let res;
   try {
-    res = await fetch(`vaani-production-cbf7d672.up.railway.app/api${path}`, { method, headers, credentials: 'include', body: body !== undefined ? JSON.stringify(body) : undefined });
+    res = await fetch(`https://vaani-production-cbf7d672.up.railway.app/api${path}`, { method, headers, credentials: 'include', body: body !== undefined ? JSON.stringify(body) : undefined });
   } catch {
     throw new ApiClientError(0, { code: 'NETWORK', message: "You're offline or the server is unreachable." });
   }
