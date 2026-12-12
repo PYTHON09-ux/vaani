@@ -10,13 +10,18 @@ export async function uploadFile(file, { conversationId, purpose = 'message', av
   await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(upload.method, upload.url);
-    Object.entries(upload.headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    Object.entries(upload.headers ?? {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('Upload failed. Please try again.')));
-    xhr.onerror = () => reject(new Error("Upload failed. Check your connection."));
+    xhr.onerror = () => reject(new Error('Upload failed. Check your connection.'));
     xhr.onabort = () => reject(Object.assign(new Error('Upload cancelled'), { cancelled: true }));
     signal?.addEventListener('abort', () => xhr.abort());
-    xhr.send(file);
+    if (upload.fields) { // providers that want a signed multipart form (Cloudinary): extra fields first, file last
+      const form = new FormData();
+      Object.entries(upload.fields).forEach(([k, v]) => form.append(k, v));
+      form.append('file', file);
+      xhr.send(form);
+    } else xhr.send(file); // S3-style presigned PUT and the local dev driver
   });
   return (await api(`/media/uploads/${attachment.id}/complete`, { method: 'POST' })).attachment;
 }

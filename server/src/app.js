@@ -8,6 +8,7 @@ import { csrfProtection } from './middleware/csrf.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import mediaLocal from './routes/mediaLocal.js';
+import mediaProxy from './routes/mediaProxy.js';
 
 export function createApp() {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp() {
   app.use(cors({ origin: [env.CLIENT_ORIGIN], credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'] }));
   // Dev-only signed upload/download URLs: raw streams, so they must come before the JSON parser and CSRF.
   app.use('/api/media/local', mediaLocal);
+  app.use('/api/media/proxy', mediaProxy);
   app.use(express.json({ limit: '20kb' }));
   app.use(cookieParser());
   app.use('/api', apiLimiter, csrfProtection, routes);

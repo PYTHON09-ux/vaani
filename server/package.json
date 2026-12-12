@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "storage:check": "node scripts/storage-check.js"
   },
   "dependencies": {
     "cookie": "^0.7.2",

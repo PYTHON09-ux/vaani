@@ -1,6 +1,7 @@
 import { connectSocket, disconnectSocket } from '../../services/socket.js';
 import { bootstrap } from '../auth/authSlice.js';
 import * as chat from './chatSlice.js';
+import { callManager } from '../calls/callManager.js';
 
 const TYPING_TTL = 4000;
 
@@ -48,6 +49,8 @@ export function startRealtime(store, userId, connectArgs = []) {
   });
   socket.on('conversation:removed', ({ conversationId }) => dispatch(chat.conversationRemoved(conversationId)));
 
+  callManager.attach(socket, userId); // 1:1 voice/video calls share this socket for signaling
+
   const typing = (on) => ({ conversationId, userId }) => {
     const key = `${conversationId}:${userId}`;
     clearTimeout(timers.get(key));
@@ -57,5 +60,5 @@ export function startRealtime(store, userId, connectArgs = []) {
   socket.on('typing:start', typing(true));
   socket.on('typing:stop', typing(false));
 
-  return () => { timers.forEach(clearTimeout); disconnectSocket(); dispatch(chat.reset()); };
+  return () => { timers.forEach(clearTimeout); callManager.detach(); disconnectSocket(); dispatch(chat.reset()); };
 }

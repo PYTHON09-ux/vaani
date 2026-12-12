@@ -15,6 +15,7 @@ import OtpPage from './pages/OtpPage.jsx';
 import ProfileSetup from './pages/ProfileSetup.jsx';
 import ChatsHome from './pages/ChatsHome.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+import CallsPage from './pages/CallsPage.jsx';
 import DevicesPage from './pages/DevicesPage.jsx';
 
 // Where should a signed-in user land? Incomplete profiles must finish setup first.
@@ -62,6 +63,7 @@ export default function App() {
           <Route index element={<ChatsHome />} />
           <Route path="c/:id" element={<ChatView />} />
         </Route>
+        <Route path="calls" element={<CallsPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="settings/devices" element={<DevicesPage />} />
       </Route>

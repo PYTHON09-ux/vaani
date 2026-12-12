@@ -10,6 +10,7 @@ import { Conversation } from '../models/Conversation.js';
 import { User } from '../models/User.js';
 import { emitToUsers, setIo, sessionRoom, trackConnect, trackDisconnect, userRoom } from '../services/realtime.js';
 import * as messages from '../services/message.service.js';
+import * as calls from '../services/call.service.js';
 import { typingTargets } from '../services/membership.js';
 import * as v from '../validators.chat.js';
 
@@ -65,6 +66,7 @@ export function attachSocketServer(httpServer) {
 
     const sendBudget = bucket(20, 500); // ~2 msgs/s sustained, bursts of 20
     const actionBudget = bucket(40, 250);
+    const signalBudget = bucket(120, 50); // ICE candidates arrive in bursts
 
     // Wraps every handler: validate payload → authorise in the service → ack {ok,data|error}.
     const on = (event, schema, budget, handler) => {
@@ -93,6 +95,15 @@ export function attachSocketServer(httpServer) {
     on('message:react', v.reactPayload, actionBudget, (p) => messages.reactToMessage(user, p));
     on('message:read', v.readPayload, actionBudget, (p) => messages.markRead(user, p));
 
+    // --- 1:1 calls (signaling only; media flows peer-to-peer or via TURN) ---
+    const handled = (callId, outcome) => socket.to(userRoom(user._id)).emit('call:handled', { callId, outcome }); // stop ringing on my other devices
+    on('call:invite', v.callInvitePayload, actionBudget, (p) => calls.inviteCall(user, p));
+    on('call:accept', v.callIdPayload, actionBudget, async (p) => { const r = await calls.acceptCall(user, p); handled(p.callId, 'accepted'); return r; });
+    on('call:reject', v.callIdPayload, actionBudget, async (p) => { const r = await calls.rejectCall(user, p); handled(p.callId, 'declined'); return r; });
+    on('call:end', v.callIdPayload, actionBudget, (p) => calls.endCall(user, p));
+    on('call:signal', v.callSignalPayload, signalBudget, (p) => calls.relaySignal(user, p));
+    on('call:media', v.callMediaPayload, actionBudget, (p) => calls.relayMedia(user, p));
+
     for (const evt of ['typing:start', 'typing:stop']) {
       on(evt, v.typingPayload, actionBudget, async ({ conversationId }) => {
         const members = await typingTargets(user._id, conversationId);
@@ -103,6 +114,7 @@ export function attachSocketServer(httpServer) {
 
     // Presence + delivery bookkeeping
     const first = trackConnect(user._id, socket.id);
+    calls.onUserOnline(user._id);
     try {
       await messages.markDeliveredOnConnect(user._id);
       if (first) emitToUsers(await peersOf(user._id), 'presence:update', { userId: user._id.toString(), online: true, lastSeenAt: null });
@@ -113,6 +125,7 @@ export function attachSocketServer(httpServer) {
     socket.on('disconnect', async () => {
       try {
         if (trackDisconnect(user._id, socket.id)) {
+          calls.onUserOffline(user._id);
           const lastSeenAt = new Date();
           await User.updateOne({ _id: user._id }, { lastSeenAt });
           emitToUsers(await peersOf(user._id), 'presence:update', { userId: user._id.toString(), online: false, lastSeenAt });

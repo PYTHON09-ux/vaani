@@ -9,6 +9,8 @@ import { deleteMessage, editMessage, loadDetails, loadHistory, loadPins, pinMess
 import { emitAck } from '../../services/socket.js';
 import { formatLastSeen } from '../../utils/format.js';
 import { DURATIONS, previewOf } from '../../utils/preview.js';
+import { callManager } from '../../features/calls/callManager.js';
+import { useCall } from '../../features/calls/useCall.js';
 
 const NONE = [];
 
@@ -51,6 +53,8 @@ export default function ChatView() {
   const [notice, setNotice] = useState('');
   const [info, setInfo] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const call = useCall();
+  const connected = useSelector((st) => st.chat.connected);
   const scroller = useRef(null);
   const stick = useRef(true);
   const prevHeight = useRef(0);
@@ -132,6 +136,14 @@ export default function ChatView() {
             </span>
           </span>
         </button>
+        {!isGroup && (
+          <span className="flex gap-1">
+            {[false, true].map((video) => (
+              <button key={String(video)} disabled={!connected || call.phase !== 'idle'} onClick={() => callManager.startCall({ conversationId: id, peer: convo.peer, video })}
+                aria-label={`${video ? 'Video' : 'Voice'} call ${convo.title}`} title={`${video ? 'Video' : 'Voice'} call`} className="grid h-10 w-10 place-items-center rounded-xl text-lg hover:bg-bg disabled:opacity-40">{video ? '🎥' : '📞'}</button>
+            ))}
+          </span>
+        )}
       </header>
 
       <PinnedBar pins={pins} canPin={canPin} onUnpin={togglePin} />

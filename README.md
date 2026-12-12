@@ -1,6 +1,6 @@
 # Vaani
 
-MERN messaging app. **Status: Phase 3 (groups, media, stickers, pins, disappearing messages) on top of Phase 2 messaging and Phase 1 auth.**
+MERN messaging app. **Status: Phases 1–3 plus 1:1 voice/video calls (Phase 5). Phase 4 (PWA/push/offline queue) and E2EE are NOT done.**
 
 ## Run locally
 Requirements: Node 20+, MongoDB running locally (or Atlas URI). Redis is optional in development (enables the BullMQ sweeper) and recommended in production.
@@ -28,6 +28,9 @@ See `docs/ARCHITECTURE.md` and `docs/AUTHENTICATION.md`.
 - [x] Phase 1 — foundation, OTP auth, sessions, devices, profile, responsive shell
 - [x] Phase 2 — user search, direct conversations, Socket.IO messaging, delivery/read receipts, typing, presence, reply/edit/delete/react
 - [x] Phase 3 — groups & roles, invite links, images/video/files/voice notes (S3-compatible storage), stickers & emoji, pinning, disappearing messages, profile/group photos
-- [ ] Phases 4–7 — PWA/push/offline queue, calls, privacy/E2EE/advanced, production hardening
+- [ ] Phase 4 — PWA, push notifications, offline queue (so calls and messages can reach a closed app)
+- [x] Phase 5 (1:1) — WebRTC voice/video calls with Socket.IO signaling, TURN support, history; group calls not built (see `docs/CALLS.md`)
+- [ ] Phase 6 — privacy settings, **E2EE (pending a library decision, see `docs/ENCRYPTION.md`)**, passkeys, reminders, polls, AI
+- [ ] Phase 7 — production hardening
 
 Deploying to Vercel + Railway: see `docs/DEPLOYMENT.md`. See `docs/MEDIA.md` for storage setup (S3 CORS), limits and what is not included yet. Opening an invite link while signed out sends you to sign-in and then to the chat list; open the link again afterwards.

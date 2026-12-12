@@ -8,6 +8,7 @@ import * as users from '../controllers/users.controller.js';
 import * as devices from '../controllers/devices.controller.js';
 import * as chat from '../controllers/chat.controller.js';
 import * as groups from '../controllers/groups.controller.js';
+import * as callsCtl from '../controllers/calls.controller.js';
 import * as mediaCtl from '../controllers/media.controller.js';
 import * as v from '../validators.chat.js';
 import { userSearchQuery, createConversationBody, conversationIdParam, historyQuery } from '../validators.chat.js';
@@ -71,5 +72,9 @@ router.delete('/stickers/packs/:id/install', ...active, validate(conversationIdP
 router.put('/stickers/:id/favorite', ...active, validate(conversationIdParam, 'params'), mediaCtl.favorite);
 router.delete('/stickers/:id/favorite', ...active, validate(conversationIdParam, 'params'), mediaCtl.unfavorite);
 router.get('/stickers/:id/image', ...active, validate(conversationIdParam, 'params'), mediaCtl.image);
+
+// /api/calls
+router.get('/calls', ...active, validate(v.callHistoryQuery, 'query'), callsCtl.history);
+router.get('/calls/ice-servers', ...active, callsCtl.ice);
 
 export default router;

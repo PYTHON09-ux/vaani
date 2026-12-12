@@ -11,11 +11,16 @@
 - `TRUST_PROXY=2` (Railway proxy + Vercel). Without it every user shares one rate-limit bucket and the Devices page shows proxy IPs. Do not set it higher than the real number of proxies.
 - Run **one** replica until the Redis Socket.IO adapter lands (Phase 7): long-polling needs sticky routing. `REDIS_URL` is optional and only enables the BullMQ sweeper.
 
+## Optional/extra environment
+- Storage: `STORAGE_DRIVER=s3` (R2/S3/Railway Bucket, see `docs/MEDIA.md`) **or** `STORAGE_DRIVER=cloudinary` with `CLOUDINARY_*`. Run `npm run storage:check -w server` once with production values.
+- Calls: `TURN_URLS` plus `TURN_SECRET` (or `TURN_USERNAME`/`TURN_CREDENTIAL`) so calls work across mobile networks; see `docs/CALLS.md`. Calls and call state need a single API replica.
+
 ## Smoke test
 1. `https://<app>.vercel.app/api/health` returns `{"success":true,...}`.
 2. After sign-in, `vaani_sid` is set on the Vercel domain as HttpOnly + Secure.
 3. `socket.io/?EIO=4&transport=polling` requests return 200 and the "Connecting…" banner clears.
 4. Two accounts exchange a message live.
+5. Voice and video call between two devices on different networks (mobile data vs Wi-Fi). If audio never connects, TURN is missing or misconfigured (`/api/calls/ice-servers` should show `relayAvailable: true`).
 
 ## Later improvement
 A custom domain with `app.example.com` + `api.example.com` lets the browser reach the API directly with WebSocket (build with `VITE_SOCKET_TRANSPORT=websocket`) and removes the proxy hop.

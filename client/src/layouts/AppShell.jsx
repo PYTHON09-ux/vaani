@@ -2,9 +2,11 @@ import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../features/auth/authSlice.js';
 import { Avatar, Logo, ThemeToggle } from '../components/common/ui.jsx';
+import CallOverlay from '../components/calls/CallOverlay.jsx';
 
 const NAV = [
   { to: '/app', label: 'Chats', end: true },
+  { to: '/app/calls', label: 'Calls' },
   { to: '/app/profile', label: 'Profile' },
   { to: '/app/settings/devices', label: 'Devices' },
 ];
@@ -42,6 +44,7 @@ export default function AppShell() {
       </aside>
 
       <main className="min-h-0 flex-1 overflow-y-auto"><Outlet /></main>
+      <CallOverlay />
 
       <nav aria-label="Primary" className={`${inChat ? 'hidden' : 'flex'} border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden`}>
         {NAV.map((n) => (

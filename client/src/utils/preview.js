@@ -25,6 +25,9 @@ export function systemText(s, meId) {
     case 'description_changed': return `${actor} updated the group description`;
     case 'avatar_changed': return `${actor} changed the group photo`;
     case 'settings_changed': return `${actor} changed group settings`;
+    case 'call_missed': { const k = s.data?.video ? 'video' : 'voice'; return s.actorId === meId ? `${k[0].toUpperCase()}${k.slice(1)} call, no answer` : `Missed ${k} call`; }
+    case 'call_declined': return `${s.data?.video ? 'Video' : 'Voice'} call declined`;
+    case 'call_ended': { const secs = s.data?.durationSec ?? 0; return `${s.data?.video ? 'Video' : 'Voice'} call · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`; }
     case 'disappearing_changed': return s.data?.seconds ? `${actor} turned on disappearing messages (${DURATIONS[s.data.seconds] ?? 'custom'})` : `${actor} turned off disappearing messages`;
     default: return actor;
   }

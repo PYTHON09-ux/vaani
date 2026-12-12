@@ -19,6 +19,14 @@ Voice notes are audio attachments with `voice: true`, `durationMs` and a 40-bar 
 
 **Not verified against a real bucket:** the S3 driver's signed URLs are checked offline in tests, but no upload to an actual S3/R2/MinIO bucket has been run. Try one before relying on it.
 
+## Cloudinary (`STORAGE_DRIVER=cloudinary`)
+No credit card is required for the free plan, but files are capped (currently 10 MB each for images and raw files, 100 MB for video; paid plans raise this) and there are monthly credits. The app caps every upload at `STORAGE_MAX_FILE_MB` (default 10 for Cloudinary) so users get a clear message instead of a failed upload.
+- Everything is stored as `raw` + `authenticated`, so Cloudinary performs no transformations (no credit use for processing) and files are never publicly reachable by URL.
+- Uploads go browser to Cloudinary directly using a signed multipart form (`api_key`, `timestamp`, `signature` computed with SHA-1, Cloudinary's default; the API secret never leaves the server).
+- Downloads are streamed through the API at `/api/media/proxy/:token` (our expiring signed token, safe headers, Range support). This means download traffic uses your Railway bandwidth, and, behind the Vercel rewrite, Vercel bandwidth.
+- On upload completion the server checks size via Cloudinary's Admin API, which has an hourly rate limit on the free plan.
+- **Not verified against a real Cloudinary account.** The test suite uses an in-test fake that implements the documented contract. Run `npm run storage:check -w server` with your real credentials; it uploads, verifies, downloads and deletes a test file and prints what failed.
+
 ## Not included yet
 Virus/malware scanning, image/video thumbnails and transcoding, EXIF stripping, the media gallery screen, and per-user storage quotas.
 

@@ -19,7 +19,12 @@ const schema = z.object({
   DEV_LOG_OTP: z.enum(['true', 'false']).default('false'),
 
   // Media storage. `local` is for development only; production must use an S3-compatible bucket.
-  STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+  STORAGE_DRIVER: z.enum(['local', 's3', 'cloudinary']).default('local'),
+  STORAGE_MAX_FILE_MB: z.coerce.number().min(0).default(0), // 0 = no extra cap (Cloudinary defaults to its free-plan 10 MB)
+  CLOUDINARY_CLOUD_NAME: z.string().default(''),
+  CLOUDINARY_API_KEY: z.string().default(''),
+  CLOUDINARY_API_SECRET: z.string().default(''),
+  CLOUDINARY_API_BASE: z.string().default('https://api.cloudinary.com'), // overridden only by tests
   STORAGE_LOCAL_DIR: z.string().default('.data/uploads'),
   S3_ENDPOINT: z.string().default(''), // empty = AWS; set for R2/MinIO/etc.
   S3_REGION: z.string().default('auto'),
@@ -28,6 +33,16 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().default(''),
   S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).default('false'),
   SIGNED_URL_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+
+  // Calls (WebRTC). STUN is enough for many networks; TURN relays are needed for strict NAT / mobile carriers.
+  STUN_URLS: z.string().default('stun:stun.l.google.com:19302'),
+  TURN_URLS: z.string().default(''), // comma-separated, e.g. turn:turn.example.com:3478,turns:turn.example.com:5349
+  TURN_SECRET: z.string().default(''), // coturn `static-auth-secret` -> short-lived per-user credentials
+  TURN_USERNAME: z.string().default(''), // alternative: static credentials from a TURN provider
+  TURN_CREDENTIAL: z.string().default(''),
+  TURN_TTL_SECONDS: z.coerce.number().int().min(60).default(3600),
+  CALL_RING_TIMEOUT_MS: z.coerce.number().int().min(500).default(45_000),
+  CALL_DISCONNECT_GRACE_MS: z.coerce.number().int().min(100).default(10_000),
 
   // Redis powers BullMQ (disappearing-message sweeper). Without it a single-process fallback timer is used.
   REDIS_URL: z.string().default(''),
@@ -49,8 +64,10 @@ if (isProd) {
     console.error('DEV_LOG_OTP must not be enabled in production.');
     process.exit(1);
   }
-  if (e.STORAGE_DRIVER !== 's3' || !e.S3_BUCKET || !e.S3_ACCESS_KEY_ID || !e.S3_SECRET_ACCESS_KEY) {
-    console.error('Production requires STORAGE_DRIVER=s3 with S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY.');
+  const s3Ok = e.STORAGE_DRIVER === 's3' && e.S3_BUCKET && e.S3_ACCESS_KEY_ID && e.S3_SECRET_ACCESS_KEY;
+  const cldOk = e.STORAGE_DRIVER === 'cloudinary' && e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET;
+  if (!s3Ok && !cldOk) {
+    console.error('Production requires STORAGE_DRIVER=s3 (S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY) or STORAGE_DRIVER=cloudinary (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET).');
     process.exit(1);
   }
   if (!e.BREVO_API_KEY || !e.BREVO_SENDER_EMAIL) {

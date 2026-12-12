@@ -198,6 +198,9 @@ export function systemText(kind, actor, targets, data) {
     case 'description_changed': return `${actor} updated the group description`;
     case 'avatar_changed': return `${actor} changed the group photo`;
     case 'settings_changed': return `${actor} changed group settings`;
+    case 'call_missed': return `Missed ${data?.video ? 'video' : 'voice'} call`;
+    case 'call_declined': return `${data?.video ? 'Video' : 'Voice'} call declined`;
+    case 'call_ended': return `${data?.video ? 'Video' : 'Voice'} call`;
     case 'disappearing_changed': return data?.seconds ? `${actor} turned on disappearing messages` : `${actor} turned off disappearing messages`;
     default: return actor;
   }

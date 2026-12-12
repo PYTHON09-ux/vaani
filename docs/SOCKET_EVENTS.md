@@ -37,6 +37,11 @@
 
 `conversation:join/leave` from the original spec are not needed for 1:1 chats because delivery is by per-user rooms; they return with groups in Phase 3.
 
+## Calls (1:1)
+Client → server (all acked): `call:invite {conversationId, video}` → `{callId, callee}`; `call:accept {callId}`; `call:reject {callId}`; `call:end {callId}`; `call:signal {callId, kind: offer|answer|ice, data}`; `call:media {callId, audio, video}`.
+Server → client: `call:incoming {callId, conversationId, video, caller}`; `call:accepted {callId}`; `call:signal {callId, kind, data}`; `call:media {callId, audio, video}`; `call:ended {callId, reason, durationSec}` (`hangup|declined|cancelled|timeout|connection_lost`); `call:handled {callId, outcome}` (another device of yours answered or declined).
+Error codes: `BUSY`, `UNAVAILABLE` (callee offline), `ALREADY_IN_CALL`, `NOT_SUPPORTED` (group chats), `CALL_NOT_FOUND`, `INVALID_STATE`. REST: `GET /api/calls` (history), `GET /api/calls/ice-servers`. See `docs/CALLS.md`.
+
 ## Known limitations
 - Presence and the socket registry are in-process memory. Running more than one API instance needs the Socket.IO Redis adapter and Redis-backed presence (Phase 7).
 - Privacy controls for last seen, online status, read receipts and typing are **not enforced yet** (Phase 6); everyone you chat with sees them.

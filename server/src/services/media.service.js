@@ -5,7 +5,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { logger } from '../utils/logger.js';
 import { matchesMime } from '../utils/sniff.js';
 import { env } from '../config/env.js';
-import { DENY_EXTENSIONS, INLINE_KINDS, LIMITS, MAX_VOICE_MS, MIME_KIND } from '../config/media.js';
+import { DENY_EXTENSIONS, INLINE_KINDS, MAX_VOICE_MS, MIME_KIND, limitFor } from '../config/media.js';
 import { getStorage } from './storage/index.js';
 import { requireMember } from './membership.js';
 import { assert, can } from './permissions.js';
@@ -33,7 +33,7 @@ export async function createUpload(me, p) {
 
   if (p.purpose === 'avatar') {
     if (kind !== 'image') throw new ApiError(400, 'AVATAR_NOT_IMAGE', 'Profile and group photos must be images.');
-    if (p.size > LIMITS.avatar) throw new ApiError(400, 'FILE_TOO_LARGE', 'Photos can be up to 5 MB.');
+    if (p.size > limitFor('avatar')) throw new ApiError(400, 'FILE_TOO_LARGE', `Photos can be up to ${Math.round(limitFor('avatar') / 1048576)} MB.`);
     avatarFor = p.conversationId ? 'group' : p.avatarFor ?? 'user';
     if (p.conversationId) { // group photo
       const { convo, role } = await requireMember(me._id, p.conversationId);
@@ -45,7 +45,7 @@ export async function createUpload(me, p) {
     const { convo, role } = await requireMember(me._id, p.conversationId);
     assert(can.send(convo, role), 'Only admins can send messages in this group.');
     conversationId = convo._id;
-    if (p.size > LIMITS[kind]) throw new ApiError(400, 'FILE_TOO_LARGE', `That file is too large (limit ${Math.round(LIMITS[kind] / 1048576)} MB).`);
+    if (p.size > limitFor(kind)) throw new ApiError(400, 'FILE_TOO_LARGE', `That file is too large (limit ${Math.round(limitFor(kind) / 1048576)} MB).`);
   }
   if (p.voice && kind !== 'audio') throw new ApiError(400, 'VALIDATION_ERROR', 'Voice notes must be audio.');
   if (p.voice && (p.durationMs ?? 0) > MAX_VOICE_MS) throw new ApiError(400, 'VOICE_TOO_LONG', 'Voice notes can be up to 15 minutes.');

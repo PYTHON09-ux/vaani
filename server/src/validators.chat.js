@@ -65,3 +65,13 @@ export const groupMemberParams = z.object({ id: oid, userId: oid });
 export const groupInviteParams = z.object({ id: oid, inviteId: oid });
 export const tokenParam = z.object({ token: z.string().min(20).max(80).regex(/^[\w-]+$/) });
 export const stickerSearchQuery = z.object({ q: z.string().trim().toLowerCase().min(1).max(30) });
+
+export const callInvitePayload = z.object({ conversationId: oid, video: z.boolean() }).strict();
+export const callIdPayload = z.object({ callId: oid }).strict();
+export const callSignalPayload = z.object({
+  callId: oid,
+  kind: z.enum(['offer', 'answer', 'ice']),
+  data: z.object({}).passthrough().refine((d) => JSON.stringify(d).length <= 20_000, 'Signal too large'),
+}).strict();
+export const callMediaPayload = z.object({ callId: oid, audio: z.boolean(), video: z.boolean() }).strict();
+export const callHistoryQuery = z.object({ before: oid.optional(), limit: z.coerce.number().int().min(1).max(50).default(30) });

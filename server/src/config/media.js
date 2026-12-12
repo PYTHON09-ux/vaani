@@ -28,3 +28,10 @@ export const DENY_EXTENSIONS = new Set(['exe', 'msi', 'bat', 'cmd', 'com', 'scr'
 export const DISAPPEARING_OPTIONS = [0, 86_400, 604_800, 2_592_000]; // off, 24h, 7d, 30d
 export const MAX_GROUP_MEMBERS = 256;
 export const MAX_PINS = 3;
+
+// Effective per-kind limit: our default, capped by STORAGE_MAX_FILE_MB (Cloudinary's free plan caps files at 10 MB).
+import { env } from './env.js';
+export function limitFor(kind) {
+  const cap = env.STORAGE_MAX_FILE_MB || (env.STORAGE_DRIVER === 'cloudinary' ? 10 : 0);
+  return cap ? Math.min(LIMITS[kind], cap * MB) : LIMITS[kind];
+}
