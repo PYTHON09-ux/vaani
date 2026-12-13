@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { emitQuiet } from '../../services/socket.js';
+import { clearDraft, loadDraft, saveDraft } from '../../features/chat/drafts.js';
 import { uploadFile } from '../../services/media.js';
 import { useVoiceRecorder, MAX_VOICE_MS } from '../../hooks/useVoiceRecorder.js';
 import { formatDuration, formatSize } from '../../utils/files.js';
@@ -23,9 +25,27 @@ export default function Composer({ conversationId, replyTo, editing, onCancel, o
   const lastTyping = useRef(0);
   const idle = useRef(null);
   const voice = useVoiceRecorder();
+  const meId = useSelector((st) => st.chat.meId);
+  const draftReady = useRef(false);
 
-  useEffect(() => { setText(editing ? editing.text ?? '' : ''); if (editing || replyTo) ref.current?.focus(); }, [editing, replyTo]);
-  useEffect(() => { setText(''); setTray((t) => { t.forEach((x) => x.controller.abort()); return []; }); setPanel(null); }, [conversationId]);
+  const wasEditing = useRef(false);
+  useEffect(() => { // editing swaps the box content; leaving edit mode restores the saved draft (replying never touches the text)
+    if (editing) { setText(editing.text ?? ''); wasEditing.current = true; }
+    else if (wasEditing.current) { wasEditing.current = false; loadDraft(meId, conversationId).then(setText); }
+    if (editing || replyTo) ref.current?.focus();
+  }, [editing, replyTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // switching chats: restore that chat's unsent draft from this device
+    let live = true;
+    draftReady.current = false;
+    setText(''); setTray((t) => { t.forEach((x) => x.controller.abort()); return []; }); setPanel(null);
+    if (meId) loadDraft(meId, conversationId).then((d) => { if (live) { if (d) setText(d); draftReady.current = true; } });
+    return () => { live = false; };
+  }, [conversationId, meId]);
+  useEffect(() => { // save as you type (debounced); never while editing an existing message
+    if (!meId || editing || !draftReady.current) return undefined;
+    const t = setTimeout(() => saveDraft(meId, conversationId, text), 500);
+    return () => clearTimeout(t);
+  }, [text, editing, meId, conversationId]);
   useEffect(() => () => clearTimeout(idle.current), []);
   useEffect(() => { const el = ref.current; if (!el) return; el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 144)}px`; }, [text]);
   useEffect(() => { if (voice.state === 'recording' && voice.elapsed >= MAX_VOICE_MS) sendVoice(); }); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,6 +87,7 @@ export default function Composer({ conversationId, replyTo, editing, onCancel, o
     if (!canSend) return;
     stopTyping();
     onSend({ text: value, attachments: ready });
+    if (meId) clearDraft(meId, conversationId);
     setText(''); setTray([]); setPanel(null);
   };
 

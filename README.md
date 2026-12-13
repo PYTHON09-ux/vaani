@@ -1,6 +1,6 @@
 # Vaani
 
-MERN messaging app. **Status: Phases 1–3 plus 1:1 voice/video calls (Phase 5). Phase 4 (PWA/push/offline queue) and E2EE are NOT done.**
+MERN messaging app. **Status: Phases 1–5 (messaging, groups, media, installable app, push notifications, offline sending, 1:1 voice/video calls). Group calls and E2EE are NOT done.**
 
 ## Run locally
 Requirements: Node 20+, MongoDB running locally (or Atlas URI). Redis is optional in development (enables the BullMQ sweeper) and recommended in production.
@@ -28,7 +28,7 @@ See `docs/ARCHITECTURE.md` and `docs/AUTHENTICATION.md`.
 - [x] Phase 1 — foundation, OTP auth, sessions, devices, profile, responsive shell
 - [x] Phase 2 — user search, direct conversations, Socket.IO messaging, delivery/read receipts, typing, presence, reply/edit/delete/react
 - [x] Phase 3 — groups & roles, invite links, images/video/files/voice notes (S3-compatible storage), stickers & emoji, pinning, disappearing messages, profile/group photos
-- [ ] Phase 4 — PWA, push notifications, offline queue (so calls and messages can reach a closed app)
+- [x] Phase 4 — installable PWA, Web Push (privacy-preserving payloads), notification settings and mute, offline drafts and persistent send queue; see `docs/PWA.md` for limits
 - [x] Phase 5 (1:1) — WebRTC voice/video calls with Socket.IO signaling, TURN support, history; group calls not built (see `docs/CALLS.md`)
 - [ ] Phase 6 — privacy settings, **E2EE (pending a library decision, see `docs/ENCRYPTION.md`)**, passkeys, reminders, polls, AI
 - [ ] Phase 7 — production hardening

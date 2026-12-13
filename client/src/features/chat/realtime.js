@@ -2,6 +2,9 @@ import { connectSocket, disconnectSocket } from '../../services/socket.js';
 import { bootstrap } from '../auth/authSlice.js';
 import * as chat from './chatSlice.js';
 import { callManager } from '../calls/callManager.js';
+import { outbox } from './outbox.js';
+import { api } from '../../services/api.js';
+import { emitAck } from '../../services/socket.js';
 
 const TYPING_TTL = 4000;
 
@@ -11,6 +14,16 @@ export function startRealtime(store, userId, connectArgs = []) {
   dispatch(chat.setMe(userId));
   const socket = connectSocket(...connectArgs);
   const timers = new Map();
+  outbox.start({
+    dispatch, userId, actions: { messageReceived: chat.messageReceived, sendFailed: chat.sendFailed, sendQueued: chat.sendQueued, pendingAdded: chat.pendingAdded },
+    connected: () => socket.connected, online: () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false), ack: emitAck, http: api,
+  });
+  const poke = () => outbox.poke();
+  const win = typeof window !== 'undefined' ? window : null; // absent when this code is exercised under Node
+  const doc = typeof document !== 'undefined' ? document : null;
+  win?.addEventListener('online', poke);
+  doc?.addEventListener('visibilitychange', poke);
+  outbox.restore(); // messages typed in an earlier session that never got sent
   let firstConnect = true;
 
   const refresh = () => {
@@ -21,6 +34,7 @@ export function startRealtime(store, userId, connectArgs = []) {
 
   socket.on('connect', () => {
     dispatch(chat.setConnected(true));
+    outbox.poke();
     if (firstConnect) firstConnect = false; else refresh(); // catch up on anything missed while offline
   });
   socket.on('disconnect', (reason) => {
@@ -60,5 +74,5 @@ export function startRealtime(store, userId, connectArgs = []) {
   socket.on('typing:start', typing(true));
   socket.on('typing:stop', typing(false));
 
-  return () => { timers.forEach(clearTimeout); callManager.detach(); disconnectSocket(); dispatch(chat.reset()); };
+  return () => { win?.removeEventListener('online', poke); doc?.removeEventListener('visibilitychange', poke); outbox.stop(); timers.forEach(clearTimeout); callManager.detach(); disconnectSocket(); dispatch(chat.reset()); };
 }

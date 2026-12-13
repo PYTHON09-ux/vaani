@@ -44,6 +44,13 @@ const schema = z.object({
   CALL_RING_TIMEOUT_MS: z.coerce.number().int().min(500).default(45_000),
   CALL_DISCONNECT_GRACE_MS: z.coerce.number().int().min(100).default(10_000),
 
+  // Web Push (generate with `npm run vapid -w server`). Without these, push is simply unavailable.
+  VAPID_PUBLIC_KEY: z.string().default(''),
+  VAPID_PRIVATE_KEY: z.string().default(''),
+  VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
+  // Subscriptions are only accepted for known push services (prevents using the server to POST to arbitrary URLs).
+  PUSH_ENDPOINT_ALLOWLIST: z.string().default(''), // extra host suffixes, comma-separated
+
   // Redis powers BullMQ (disappearing-message sweeper). Without it a single-process fallback timer is used.
   REDIS_URL: z.string().default(''),
   SWEEP_INTERVAL_MS: z.coerce.number().int().min(500).default(30_000),

@@ -44,6 +44,7 @@ export function summarize(convo, { peer, member }) {
     lastMessage: lm?.messageId ? { id: lm.messageId.toString(), senderId: lm.senderId.toString(), senderName: lm.senderName ?? null, kind: lm.kind ?? 'text', text: lm.deleted ? null : lm.text, deleted: !!lm.deleted, at: lm.at } : null,
     lastMessageAt: convo.lastMessageAt,
     unreadCount: member?.unreadCount ?? 0,
+    mutedUntil: member?.mutedUntil && member.mutedUntil > new Date() ? member.mutedUntil : null,
   };
 }
 
@@ -102,5 +103,13 @@ export async function setDisappearing(me, conversationId, seconds) {
   await convo.save();
   await sendSystemMessage(convo, me, 'disappearing_changed', { data: { seconds } }); // visible notice in the chat
   notifyChanged(convo);
+  return getSummaryFor(me._id, convo);
+}
+
+const MUTE = { off: null, '8h': 8 * 3600_000, '1w': 7 * 24 * 3600_000, forever: 100 * 365 * 24 * 3600_000 };
+export async function setMuted(me, conversationId, duration) {
+  const { convo } = await requireMember(me._id, conversationId);
+  const ms = MUTE[duration];
+  await ConversationMember.updateOne({ conversationId: convo._id, userId: me._id }, { mutedUntil: ms ? new Date(Date.now() + ms) : null });
   return getSummaryFor(me._id, convo);
 }

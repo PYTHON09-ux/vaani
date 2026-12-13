@@ -3,6 +3,7 @@ import { api, toPlainError } from '../../services/api.js';
 import { emitAck } from '../../services/socket.js';
 import { newClientId } from '../../utils/format.js';
 import { previewOf } from '../../utils/preview.js';
+import { outbox } from './outbox.js';
 
 export const loadConversations = createAsyncThunk('chat/loadConversations', async () => (await api('/conversations')).conversations);
 export const loadDetails = createAsyncThunk('chat/loadDetails', async (id) => ({ id, ...(await api(`/conversations/${id}`)) }));
@@ -19,31 +20,29 @@ export const loadHistory = createAsyncThunk('chat/loadHistory', async ({ convers
   } catch (e) { return rejectWithValue({ conversationId, ...toPlainError(e) }); }
 });
 
-async function deliver(dispatch, p) {
-  const res = await emitAck('message:send', { conversationId: p.conversationId, clientId: p.clientId, text: p.text || '', replyToId: p.replyToId ?? null, attachmentIds: p.attachmentIds ?? [], stickerId: p.stickerId ?? null });
-  if (res.ok) dispatch(messageReceived({ message: res.data.message }));
-  else dispatch(sendFailed({ conversationId: p.conversationId, clientId: p.clientId, error: res.error.message }));
-}
+const payloadOf = (p) => ({ conversationId: p.conversationId, clientId: p.clientId, text: p.text || '', replyToId: p.replyToId ?? null, attachmentIds: p.attachmentIds ?? [], stickerId: p.stickerId ?? null });
 
 // attachments: already-uploaded attachment records. sticker: { id, label, emoji }.
+// The message is shown immediately, written to the persistent outbox, then sent (see outbox.js).
 export const sendMessage = createAsyncThunk('chat/send', async ({ conversationId, text = '', replyTo, attachments = [], sticker }, { dispatch, getState }) => {
   const me = getState().auth.user;
   const clientId = newClientId();
   const type = sticker ? 'sticker' : attachments.length ? 'media' : 'text';
-  dispatch(pendingAdded({
+  const message = {
     id: `tmp_${clientId}`, clientId, conversationId, senderId: me.id, type, text, deleted: false, status: 'sending', createdAt: new Date().toISOString(),
     editedAt: null, expiresAt: null, pinnedAt: null, reactions: [], attachments, sticker: sticker ?? null, system: null, fresh: true,
     replyTo: replyTo ? { id: replyTo.id, senderId: replyTo.senderId, text: replyTo.text, deleted: false } : null,
-  }));
-  await deliver(dispatch, { conversationId, clientId, text, replyToId: replyTo?.id, attachmentIds: attachments.map((a) => a.id), stickerId: sticker?.id });
+  };
+  dispatch(pendingAdded(message));
+  await outbox.enqueue(message, payloadOf({ conversationId, clientId, text, replyToId: replyTo?.id, attachmentIds: attachments.map((a) => a.id), stickerId: sticker?.id }));
 });
 
-// Retrying reuses the same clientId, so the server de-duplicates if the first attempt actually landed.
+// Retrying a failed message reuses its clientId, so the server de-duplicates if the first attempt actually landed.
 export const retrySend = createAsyncThunk('chat/retry', async ({ conversationId, clientId }, { dispatch, getState }) => {
   const m = getState().chat.messages[conversationId]?.items.find((x) => x.clientId === clientId);
   if (!m) return;
   dispatch(sendRetrying({ conversationId, clientId }));
-  await deliver(dispatch, { conversationId, clientId, text: m.text, replyToId: m.replyTo?.id, attachmentIds: m.attachments.map((a) => a.id), stickerId: m.sticker?.id });
+  await outbox.enqueue(m, payloadOf({ conversationId, clientId, text: m.text, replyToId: m.replyTo?.id, attachmentIds: m.attachments.map((a) => a.id), stickerId: m.sticker?.id }));
 });
 
 const act = (event) => createAsyncThunk(`chat/${event}`, async (payload) => {
@@ -82,7 +81,12 @@ const slice = createSlice({
     },
     sendRetrying: (s, a) => {
       const m = s.messages[a.payload.conversationId]?.items.find((x) => x.clientId === a.payload.clientId);
-      if (m) { m.status = 'sending'; m.error = null; }
+      if (m) { m.status = 'sending'; m.error = null; m.queued = false; }
+    },
+    // Waiting for a connection: still 'sending' to the user, but flagged so the UI can say so.
+    sendQueued: (s, a) => {
+      const m = s.messages[a.payload.conversationId]?.items.find((x) => x.clientId === a.payload.clientId && x.id.startsWith('tmp_'));
+      if (m) m.queued = true;
     },
 
     // Used for socket pushes AND send acks; upsert by id or clientId so duplicates collapse.
@@ -201,5 +205,5 @@ const slice = createSlice({
   },
 });
 
-export const { setMe, setActive, setConnected, reset, pendingAdded, sendFailed, sendRetrying, messageReceived, messageEdited, messageDeleted, messageExpired, reactionsUpdated, statusesUpdated, readReceipt, pinChanged, typingSet, presenceUpdated, conversationRemoved } = slice.actions;
+export const { setMe, setActive, setConnected, reset, pendingAdded, sendFailed, sendRetrying, sendQueued, messageReceived, messageEdited, messageDeleted, messageExpired, reactionsUpdated, statusesUpdated, readReceipt, pinChanged, typingSet, presenceUpdated, conversationRemoved } = slice.actions;
 export default slice.reducer;

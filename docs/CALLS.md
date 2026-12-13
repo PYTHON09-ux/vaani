@@ -14,7 +14,7 @@ STUN alone works on many home networks but fails on many mobile carriers and off
 `GET /api/calls/ice-servers` returns `relayAvailable` so you can verify the setup. Never reuse the TURN secret for anything else.
 
 ## Limits you should know
-- **Incoming calls only ring while Vaani is open in a browser tab or installed app.** There is no push yet (Phase 4). A callee with no connected device is told "offline" and the call is logged as missed. Even with push, browsers and especially iOS cannot reliably show a full-screen ringing call from a closed PWA.
+- **Incoming calls ring in-app while Vaani is open.** If it is closed, the callee is rung by a push notification only if they enabled call notifications (see `docs/PWA.md`); otherwise the caller is told they are offline and the call is logged as missed. Push-rung calls are best effort: a web notification cannot ring continuously or take over the lock screen, and the callee must tap to open the app and answer.
 - Behind the Vercel proxy, signaling uses long-polling, which adds a little setup latency. Media does not go through Vercel.
 - Call state lives in API process memory: run one API instance until Redis-backed state lands (Phase 7). A deploy or restart drops active calls.
 - WebRTC encrypts media between the peers (DTLS-SRTP, relays only see ciphertext), but the keys are negotiated through signaling that our server relays and does not authenticate with identity keys. Until the E2EE phase binds call fingerprints to user identity keys, a malicious server could in principle intercept a call. Do not describe calls as end-to-end verified.

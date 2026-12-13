@@ -6,6 +6,7 @@ import { issueCsrfToken } from '../middleware/csrf.js';
 import { clearSessionCookie, setSessionCookie } from '../utils/cookies.js';
 import { env } from '../config/env.js';
 import { disconnectSession } from '../services/realtime.js';
+import { removeSessionSubscriptions } from '../services/push.service.js';
 
 export const csrf = (req, res) => ok(res, { csrfToken: issueCsrfToken(req, res) });
 
@@ -30,6 +31,7 @@ export const me = (req, res) => ok(res, { user: req.auth.user.toSelf() });
 export const logout = asyncHandler(async (req, res) => {
   await revokeSession(req.auth.user._id, req.auth.session._id);
   disconnectSession(req.auth.session._id);
+  await removeSessionSubscriptions(req.auth.session._id); // a signed-out browser must stop receiving this user's notifications
   clearSessionCookie(res);
   ok(res, { loggedOut: true });
 });

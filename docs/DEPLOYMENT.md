@@ -15,6 +15,12 @@
 - Storage: `STORAGE_DRIVER=s3` (R2/S3/Railway Bucket, see `docs/MEDIA.md`) **or** `STORAGE_DRIVER=cloudinary` with `CLOUDINARY_*`. Run `npm run storage:check -w server` once with production values.
 - Calls: `TURN_URLS` plus `TURN_SECRET` (or `TURN_USERNAME`/`TURN_CREDENTIAL`) so calls work across mobile networks; see `docs/CALLS.md`. Calls and call state need a single API replica.
 
+## Push notifications and the installable app
+- Generate keys once: `npm run vapid -w server`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:you@yourdomain.com`) on Railway. Never commit the private key, and keep the same pair for the life of the app (changing it invalidates every subscription).
+- `client/vercel.json` already sets `Cache-Control: no-cache` for `/sw.js` (essential for updates) and long-lived caching for hashed assets. Do not let a CDN cache `/sw.js`.
+- Push and install require HTTPS (Vercel provides it).
+- On a real phone: install the app, enable notifications in Settings → Notifications, press "Send a test", close the app, have another account message you, and confirm a generic "New message" appears; then switch the preview setting and repeat.
+
 ## Smoke test
 1. `https://<app>.vercel.app/api/health` returns `{"success":true,...}`.
 2. After sign-in, `vaani_sid` is set on the Vercel domain as HttpOnly + Secure.

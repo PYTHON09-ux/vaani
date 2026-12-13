@@ -53,7 +53,8 @@ function MessageBubble({ m, mine, meId, isGroup, senderName, canPin, onReply, on
       {m.expiresAt && <span aria-label="Disappearing message" title="Disappearing message">⏳</span>}
       {m.editedAt && !m.deleted && <span>edited</span>}
       <span>{formatTime(m.createdAt)}</span>
-      {mine && tick && !failed && <span aria-label={tick.label} className={tick.cls}>{tick.t}</span>}
+      {mine && m.queued && m.status === 'sending' && <span>Waiting for connection</span>}
+      {mine && tick && !failed && <span aria-label={m.queued && m.status === 'sending' ? 'Queued, waiting for connection' : tick.label} className={tick.cls}>{tick.t}</span>}
     </p>
   );
 

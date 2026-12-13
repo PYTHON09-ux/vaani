@@ -1,5 +1,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { api, toPlainError } from '../../services/api.js';
+import { clearLocalData } from '../../utils/localStore.js';
+import { unsubscribeLocal } from '../../services/push.js';
 
 const guard = (fn) => async (arg, { rejectWithValue }) => {
   try { return await fn(arg); } catch (e) { return rejectWithValue(toPlainError(e)); }
@@ -11,7 +13,11 @@ export const bootstrap = createAsyncThunk('auth/bootstrap', async () => {
 export const requestOtp = createAsyncThunk('auth/requestOtp', guard(async (email) => ({ email, ...(await api('/auth/otp/request', { method: 'POST', body: { email } })) })));
 export const verifyOtp = createAsyncThunk('auth/verifyOtp', guard(async ({ challengeId, code }) => api('/auth/otp/verify', { method: 'POST', body: { challengeId, code } })));
 export const saveProfile = createAsyncThunk('auth/saveProfile', guard(async (body) => (await api('/users/me/profile', { method: 'PATCH', body })).user));
-export const logout = createAsyncThunk('auth/logout', async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); });
+// Sign-out also wipes unsent drafts/queued messages and this browser's push subscription (shared-device safety).
+export const logout = createAsyncThunk('auth/logout', async () => {
+  await api('/auth/logout', { method: 'POST' }).catch(() => {});
+  await Promise.all([clearLocalData(), unsubscribeLocal()]);
+});
 
 const slice = createSlice({
   name: 'auth',

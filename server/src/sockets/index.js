@@ -117,6 +117,7 @@ export function attachSocketServer(httpServer) {
     calls.onUserOnline(user._id);
     try {
       await messages.markDeliveredOnConnect(user._id);
+      await calls.replayRinging(user, socket);
       if (first) emitToUsers(await peersOf(user._id), 'presence:update', { userId: user._id.toString(), online: true, lastSeenAt: null });
     } catch (err) {
       logger.error('Connect bookkeeping failed', { error: err.message });

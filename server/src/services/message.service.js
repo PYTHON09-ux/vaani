@@ -12,6 +12,8 @@ import { assert, can } from './permissions.js';
 import { deleteAttachments, serializeAttachment } from './media.service.js';
 import { recordRecent } from './sticker.service.js';
 import { emitToUsers, isOnline } from './realtime.js';
+import { notifyNewMessage } from './push.service.js';
+import { logger } from '../utils/logger.js';
 
 export const EDIT_WINDOW_MS = 15 * 60_000;
 const clip = (t, n = 120) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
@@ -170,6 +172,7 @@ export async function sendMessage(me, { conversationId, clientId, text = '', rep
 
   const message = serialize(doc, { reply, attachments, sticker });
   emitToUsers(convo.members, 'message:new', { message });
+  notifyNewMessage(convo, doc, me).catch((e) => logger.warn('Push notify failed', { error: e.message })); // fire-and-forget: never delays or fails a send
   return { message, duplicate: false };
 }
 
@@ -340,5 +343,7 @@ export async function sweepExpired(limit = 500) {
 
   // Abandoned uploads (never completed) older than an hour.
   const stale = await deleteAttachments({ status: 'pending', createdAt: { $lt: new Date(Date.now() - 3600_000) } });
-  return { removed, staleUploads: stale };
+  // Uploaded but never sent (e.g. an offline outbox entry that was discarded): remove after a day.
+  const unclaimed = await deleteAttachments({ status: 'ready', purpose: 'message', messageId: null, createdAt: { $lt: new Date(Date.now() - 24 * 3600_000) } });
+  return { removed, staleUploads: stale + unclaimed };
 }

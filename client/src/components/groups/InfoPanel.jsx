@@ -15,6 +15,7 @@ const SETTINGS = [
   ['membersCanEditInfo', 'Members can edit group info'],
   ['membersCanPin', 'Members can pin messages'],
 ];
+const MUTES = [['off', 'Unmuted'], ['8h', '8 hours'], ['1w', '1 week'], ['forever', 'Always']];
 const OPTIONS = [[0, 'Off'], [86400, '24 hours'], [604800, '7 days'], [2592000, '30 days']];
 
 function Section({ title, children }) {
@@ -52,6 +53,7 @@ export default function InfoPanel({ conversation: c, members, meId, onClose }) {
 
   const saveInfo = () => run('info', () => api(`/groups/${c.id}`, { method: 'PATCH', body: { name: name.trim(), description: desc.trim() } }));
   const changePhoto = (f) => run('photo', async () => { const a = await uploadFile(f, { purpose: 'avatar', conversationId: c.id }); await api(`/groups/${c.id}`, { method: 'PATCH', body: { avatarId: a.id } }); });
+  const mute = (duration) => run('mute', () => api(`/conversations/${c.id}/mute`, { method: 'PUT', body: { duration } }));
   const setDisappearing = (seconds) => run('dis', () => api(`/conversations/${c.id}/disappearing`, { method: 'PUT', body: { seconds } }));
   const setting = (key, value) => run(key, () => api(`/groups/${c.id}`, { method: 'PATCH', body: { settings: { [key]: value } } }));
   const addMembers = () => run('add', async () => { await api(`/groups/${c.id}/members`, { method: 'POST', body: { userIds: picked.map((p) => p.id) } }); setAdding(false); setPicked([]); });
@@ -105,6 +107,16 @@ export default function InfoPanel({ conversation: c, members, meId, onClose }) {
         )}
         {isGroup && <p className="text-xs text-muted">{c.group.memberCount} members</p>}
       </div>
+
+      <Section title="Notifications">
+        <div role="radiogroup" aria-label="Mute notifications" className="flex flex-wrap gap-1.5">
+          {MUTES.map(([val, label]) => {
+            const on = val === 'off' ? !c.mutedUntil : false;
+            return <button key={val} role="radio" aria-checked={on} disabled={busy === 'mute'} onClick={() => mute(val)} className={`rounded-full border px-3 py-1.5 text-sm ${on ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-surface'} disabled:opacity-60`}>{label}</button>;
+          })}
+        </div>
+        <p className="mt-2 text-xs text-muted">{c.mutedUntil ? `Muted until ${new Date(c.mutedUntil).getFullYear() > new Date().getFullYear() + 50 ? 'you unmute it' : new Date(c.mutedUntil).toLocaleString()}. You won't get push notifications from this chat.` : 'Mute stops push notifications from this chat.'}</p>
+      </Section>
 
       <Section title="Disappearing messages">
         <div role="radiogroup" aria-label="Disappearing messages" className="flex flex-wrap gap-1.5">

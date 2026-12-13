@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { bootstrap } from './features/auth/authSlice.js';
 import { startRealtime } from './features/chat/realtime.js';
+import { resyncPush } from './services/push.js';
 import { store } from './store/index.js';
 import JoinPage from './pages/JoinPage.jsx';
 import ChatsLayout from './pages/ChatsLayout.jsx';
@@ -15,6 +16,8 @@ import OtpPage from './pages/OtpPage.jsx';
 import ProfileSetup from './pages/ProfileSetup.jsx';
 import ChatsHome from './pages/ChatsHome.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+import SettingsPage from './pages/SettingsPage.jsx';
+import NotificationsPage from './pages/NotificationsPage.jsx';
 import CallsPage from './pages/CallsPage.jsx';
 import DevicesPage from './pages/DevicesPage.jsx';
 
@@ -41,6 +44,7 @@ export default function App() {
   useEffect(() => { dispatch(bootstrap()); }, [dispatch]);
   const realtimeUser = user?.status === 'active' ? user.id : null;
   useEffect(() => (realtimeUser ? startRealtime(store, realtimeUser) : undefined), [realtimeUser]);
+  useEffect(() => { if (realtimeUser) resyncPush(); }, [realtimeUser]); // heal a subscription the server pruned
 
   if (!bootstrapped) return <div className="grid h-full place-items-center text-brand"><Spinner className="h-6 w-6" /></div>;
   if (bootstrapError) {
@@ -65,6 +69,8 @@ export default function App() {
         </Route>
         <Route path="calls" element={<CallsPage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/notifications" element={<NotificationsPage />} />
         <Route path="settings/devices" element={<DevicesPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

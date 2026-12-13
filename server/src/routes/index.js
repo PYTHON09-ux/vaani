@@ -8,6 +8,7 @@ import * as users from '../controllers/users.controller.js';
 import * as devices from '../controllers/devices.controller.js';
 import * as chat from '../controllers/chat.controller.js';
 import * as groups from '../controllers/groups.controller.js';
+import * as notif from '../controllers/notifications.controller.js';
 import * as callsCtl from '../controllers/calls.controller.js';
 import * as mediaCtl from '../controllers/media.controller.js';
 import * as v from '../validators.chat.js';
@@ -76,5 +77,17 @@ router.get('/stickers/:id/image', ...active, validate(conversationIdParam, 'para
 // /api/calls
 router.get('/calls', ...active, validate(v.callHistoryQuery, 'query'), callsCtl.history);
 router.get('/calls/ice-servers', ...active, callsCtl.ice);
+
+// /api/notifications, mute, HTTP send, call decline
+router.get('/notifications/config', ...active, notif.config);
+router.get('/notifications/settings', ...active, notif.getSettings);
+router.put('/notifications/settings', ...active, validate(v.notificationSettingsBody), notif.putSettings);
+router.post('/notifications/subscriptions', ...active, validate(v.pushSubscriptionBody), notif.subscribe);
+router.delete('/notifications/subscriptions', ...active, validate(v.pushRemoveBody), notif.unsubscribe);
+router.post('/notifications/test', ...active, notif.test);
+router.get('/notifications/preview', ...active, validate(v.previewQuery, 'query'), notif.preview);
+router.put('/conversations/:id/mute', ...active, validate(conversationIdParam, 'params'), validate(v.muteBody), notif.mute);
+router.post('/conversations/:id/messages', ...active, validate(conversationIdParam, 'params'), notif.sendHttp);
+router.post('/calls/:id/decline', ...active, validate(conversationIdParam, 'params'), notif.declineHttp);
 
 export default router;

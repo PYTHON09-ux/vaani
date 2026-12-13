@@ -6,6 +6,7 @@ const schema = new mongoose.Schema(
     conversationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Conversation', required: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     role: { type: String, enum: ['owner', 'admin', 'member'], default: 'member' },
+    mutedUntil: { type: Date, default: null }, // push notifications suppressed until then
     unreadCount: { type: Number, default: 0, min: 0 },
     lastReadAt: { type: Date, default: null },
   },

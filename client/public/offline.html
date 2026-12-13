@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#3f3fd9"><title>Vaani is offline</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f4f5fb;--ink:#14142b;--muted:#62627a;--brand:#3f3fd9}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e0e1f;--ink:#ececfa;--muted:#9696b3;--brand:#8c8cff}}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",sans-serif;text-align:center;padding:24px}
+  h1{font-family:"Iowan Old Style",Georgia,serif;font-size:2rem;margin:0 0 8px} p{color:var(--muted);max-width:28rem;margin:0 auto 20px}
+  button{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:1rem;font-weight:600;cursor:pointer}
+  @media (prefers-color-scheme:dark){button{color:#0e0e1f}}
+</style></head>
+<body><main><h1>You're offline</h1><p>Vaani needs a connection to load your chats. Messages you wrote while offline are kept on this device and will send automatically once you're back online.</p><button onclick="location.reload()">Try again</button></main></body></html>

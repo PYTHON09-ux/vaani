@@ -7,6 +7,7 @@ import { logger } from '../utils/logger.js';
 import { requireMember } from './membership.js';
 import { emitToUsers, isOnline } from './realtime.js';
 import { sendSystemMessage } from './message.service.js';
+import { canRing, notifyIncomingCall, notifyMissedCall } from './push.service.js';
 
 // Live-call registry. In-process: Phase 7 moves this (and presence) to Redis for multi-instance deployments.
 const live = new Map(); // callId -> { id, callerId, calleeId, conversationId, video, status, timer, answeredAt }
@@ -32,6 +33,7 @@ async function finish(c, status, reason) {
   const durationSec = c.answeredAt ? Math.max(0, Math.round((endedAt - c.answeredAt) / 1000)) : 0;
   await Call.updateOne({ _id: c.id }, { status, endReason: reason, endedAt, durationSec });
   emitToUsers([c.callerId, c.calleeId], 'call:ended', { callId: c.id, reason, durationSec });
+  if (status === 'missed' && !isOnline(c.calleeId)) notifyMissedCall(c, c.calleeId).catch((e) => logger.warn('Missed-call push failed', { error: e.message }));
   try {
     const caller = await User.findById(c.callerId);
     const convo = (await requireMember(c.callerId, c.conversationId)).convo;
@@ -53,14 +55,17 @@ export async function inviteCall(me, { conversationId, video }) {
   if (!callee) throw new ApiError(404, 'NOT_FOUND', 'User not found.');
   if (inCall.has(idStr(me._id))) throw new ApiError(409, 'ALREADY_IN_CALL', 'You are already in a call.');
   if (inCall.has(idStr(calleeId))) { await logUnconnected(me, convo, calleeId, video, 'busy', 'busy'); throw new ApiError(409, 'BUSY', `${callee.displayName} is on another call.`); }
-  if (!isOnline(calleeId)) { await logUnconnected(me, convo, calleeId, video, 'missed', 'unavailable'); throw new ApiError(409, 'UNAVAILABLE', `${callee.displayName} is offline right now.`); } // no push yet (Phase 4)
+  // An offline callee can still be rung through a push notification if they have enabled it.
+  const viaPush = !isOnline(calleeId);
+  if (viaPush && !(await canRing(calleeId, convo._id))) { await logUnconnected(me, convo, calleeId, video, 'missed', 'unavailable'); throw new ApiError(409, 'UNAVAILABLE', `${callee.displayName} is offline right now.`); }
 
   const doc = await Call.create({ conversationId: convo._id, callerId: me._id, calleeId, video });
   const c = { id: idStr(doc._id), callerId: idStr(me._id), calleeId: idStr(calleeId), conversationId: idStr(convo._id), video, status: 'ringing', answeredAt: null };
   live.set(c.id, c); inCall.set(c.callerId, c.id); inCall.set(c.calleeId, c.id);
   c.timer = setTimeout(() => finish(c, 'missed', 'timeout').catch((e) => logger.error('Call timeout failed', { error: e.message })), env.CALL_RING_TIMEOUT_MS);
   emitToUsers([calleeId], 'call:incoming', { callId: c.id, conversationId: c.conversationId, video, caller: toPublic(me) });
-  return { callId: c.id, callee: toPublic(callee) };
+  if (viaPush) notifyIncomingCall(c, calleeId).catch((e) => logger.warn('Call push failed', { error: e.message }));
+  return { callId: c.id, callee: toPublic(callee), viaPush };
 }
 
 export async function acceptCall(me, { callId }) {
@@ -113,6 +118,13 @@ export function onUserOffline(userId) {
   }, env.CALL_DISCONNECT_GRACE_MS));
 }
 export const onUserOnline = (userId) => { clearTimeout(graceTimers.get(idStr(userId))); graceTimers.delete(idStr(userId)); };
+// A callee who opens the app from a ringing-call notification connects AFTER the invite: ring them now.
+export async function replayRinging(user, socket) {
+  const c = activeCallFor(user._id);
+  if (!c || c.calleeId !== idStr(user._id) || c.status !== 'ringing') return;
+  const caller = await User.findById(c.callerId);
+  if (caller) socket.emit('call:incoming', { callId: c.id, conversationId: c.conversationId, video: c.video, caller: toPublic(caller) });
+}
 export const activeCallFor = (userId) => { const id = inCall.get(idStr(userId)); return id ? live.get(id) : null; };
 
 export async function listHistory(me, { before, limit }) {

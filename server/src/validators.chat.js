@@ -75,3 +75,14 @@ export const callSignalPayload = z.object({
 }).strict();
 export const callMediaPayload = z.object({ callId: oid, audio: z.boolean(), video: z.boolean() }).strict();
 export const callHistoryQuery = z.object({ before: oid.optional(), limit: z.coerce.number().int().min(1).max(50).default(30) });
+
+export const muteBody = z.object({ duration: z.enum(['off', '8h', '1w', 'forever']) }).strict();
+export const pushSubscriptionBody = z.object({
+  endpoint: z.string().url().max(2048),
+  keys: z.object({ p256dh: z.string().min(16).max(200), auth: z.string().min(8).max(100) }).strict(),
+}).strict();
+export const pushRemoveBody = z.object({ endpoint: z.string().url().max(2048) }).strict();
+export const notificationSettingsBody = z.object({
+  enabled: z.boolean(), messages: z.boolean(), groups: z.boolean(), calls: z.boolean(), preview: z.enum(['full', 'sender', 'generic', 'none']),
+}).partial().strict();
+export const previewQuery = z.object({ kind: z.enum(['message', 'call', 'missed_call']), conversationId: oid, messageId: oid.optional(), callId: oid.optional() });

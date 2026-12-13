@@ -18,7 +18,7 @@ function Row({ c, meId, typing }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-semibold">{c.type === 'group' && <span aria-label="Group" className="mr-1 text-muted">👥</span>}{c.title}</span>
+          <span className="truncate font-semibold">{c.type === 'group' && <span aria-label="Group" className="mr-1 text-muted">👥</span>}{c.title}{c.mutedUntil && <span aria-label="Muted" title="Muted" className="ml-1 text-muted">🔕</span>}</span>
           <span className="shrink-0 text-xs text-muted">{formatListTime(c.lastMessageAt)}</span>
         </span>
         <span className="flex items-center justify-between gap-2">
