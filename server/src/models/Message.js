@@ -27,10 +27,14 @@ const schema = new mongoose.Schema(
   { timestamps: true }
 );
 
-schema.index({ conversationId: 1, _id: -1 }); // history pagination
-schema.index({ senderId: 1, clientId: 1 }, { unique: true }); // idempotent send
-schema.index({ recipients: 1, readBy: 1 }); // unread recount
+schema.index({ conversationId: 1, _id: -1 });
+schema.index({ senderId: 1, clientId: 1 }, { unique: true });
+
+// Separate indexes if required by your query patterns
+schema.index({ recipients: 1 });
+schema.index({ readBy: 1 });
+
 schema.index({ conversationId: 1, pinnedAt: -1 }, { sparse: true });
-schema.index({ expiresAt: 1 }, { sparse: true }); // expiry sweeper
+schema.index({ expiresAt: 1 }, { sparse: true });
 
 export const Message = mongoose.model('Message', schema);
