@@ -62,11 +62,12 @@ const lastOf = (m, senderName) => ({ id: m.id, senderId: m.senderId, senderName:
 
 const slice = createSlice({
   name: 'chat',
-  initialState: { conversations: {}, order: [], messages: {}, typing: {}, members: {}, pins: {}, listLoaded: false, listError: null, connected: false, activeId: null, meId: null },
+  initialState: { conversations: {}, order: [], messages: {}, typing: {}, members: {}, pins: {}, listLoaded: false, listError: null, connected: false, connectionError: null, activeId: null, meId: null },
   reducers: {
     setMe: (s, a) => { s.meId = a.payload; },
     setActive: (s, a) => { s.activeId = a.payload; },
-    setConnected: (s, a) => { s.connected = a.payload; },
+    setConnected: (s, a) => { s.connected = a.payload; if (a.payload) s.connectionError = null; },
+    setConnectionError: (s, a) => { s.connectionError = a.payload; },
     reset: () => slice.getInitialState(),
 
     pendingAdded: (s, a) => {
@@ -205,5 +206,5 @@ const slice = createSlice({
   },
 });
 
-export const { setMe, setActive, setConnected, reset, pendingAdded, sendFailed, sendRetrying, sendQueued, messageReceived, messageEdited, messageDeleted, messageExpired, reactionsUpdated, statusesUpdated, readReceipt, pinChanged, typingSet, presenceUpdated, conversationRemoved } = slice.actions;
+export const { setMe, setActive, setConnected, setConnectionError, reset, pendingAdded, sendFailed, sendRetrying, sendQueued, messageReceived, messageEdited, messageDeleted, messageExpired, reactionsUpdated, statusesUpdated, readReceipt, pinChanged, typingSet, presenceUpdated, conversationRemoved } = slice.actions;
 export default slice.reducer;

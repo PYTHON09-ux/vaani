@@ -55,12 +55,18 @@ export class Outbox {
   async sendOne({ message, payload }) {
     const d = this.deps;
     const { conversationId, clientId } = message;
+    const viaHttp = async () => {
+      try { return { ok: true, data: await d.http(`/conversations/${conversationId}/messages`, { method: 'POST', body: { ...payload, conversationId: undefined } }) }; }
+      catch (e) { return { ok: false, error: { code: e.code, status: e.status, message: e.message } }; }
+    };
     let res;
-    if (d.connected()) res = await d.ack('message:send', payload);
-    else if (d.online()) {
-      try { res = { ok: true, data: await d.http(`/conversations/${conversationId}/messages`, { method: 'POST', body: { ...payload, conversationId: undefined } }) }; }
-      catch (e) { res = { ok: false, error: { code: e.code, status: e.status, message: e.message } }; }
-    } else res = { ok: false, error: { code: 'OFFLINE', message: "You're offline." } };
+    if (d.connected()) {
+      res = await d.ack('message:send', payload);
+      // A socket can report "connected" yet be stalled (typical of long-polling behind a proxy). If it doesn't answer,
+      // fall back to HTTP right away; the server de-duplicates on clientId, so a double attempt is harmless.
+      if (!res.ok && isTransient(res.error) && d.online()) res = await viaHttp();
+    } else if (d.online()) res = await viaHttp();
+    else res = { ok: false, error: { code: 'OFFLINE', message: "You're offline." } };
 
     if (res.ok) {
       await getStore().del('outbox', clientId).catch(() => {});

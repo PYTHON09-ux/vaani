@@ -3,6 +3,7 @@ import { bootstrap } from '../auth/authSlice.js';
 import * as chat from './chatSlice.js';
 import { callManager } from '../calls/callManager.js';
 import { outbox } from './outbox.js';
+import { startFallbackSync } from './fallbackSync.js';
 import { api } from '../../services/api.js';
 import { emitAck } from '../../services/socket.js';
 
@@ -41,7 +42,15 @@ export function startRealtime(store, userId, connectArgs = []) {
     dispatch(chat.setConnected(false));
     if (reason === 'io server disconnect') dispatch(bootstrap()); // session revoked: re-check auth, which routes to login
   });
-  socket.on('connect_error', (err) => { if (['UNAUTHENTICATED', 'AUTH_ERROR'].includes(err.message)) dispatch(bootstrap()); });
+  socket.on('connect_error', (err) => {
+    dispatch(chat.setConnectionError(err.message || 'connection failed')); // surfaced in the UI and in Settings → Connection check
+    if (['UNAUTHENTICATED', 'AUTH_ERROR'].includes(err.message)) dispatch(bootstrap());
+  });
+  // If the socket can't connect, keep the app usable by polling for new data until it does.
+  const stopFallback = startFallbackSync({
+    isConnected: () => socket.connected, isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false),
+    isVisible: () => (typeof document === 'undefined' ? true : document.visibilityState === 'visible'), refresh,
+  });
 
   socket.on('message:new', ({ message }) => {
     const s = getState().chat;
@@ -74,5 +83,5 @@ export function startRealtime(store, userId, connectArgs = []) {
   socket.on('typing:start', typing(true));
   socket.on('typing:stop', typing(false));
 
-  return () => { win?.removeEventListener('online', poke); doc?.removeEventListener('visibilitychange', poke); outbox.stop(); timers.forEach(clearTimeout); callManager.detach(); disconnectSocket(); dispatch(chat.reset()); };
+  return () => { stopFallback(); win?.removeEventListener('online', poke); doc?.removeEventListener('visibilitychange', poke); outbox.stop(); timers.forEach(clearTimeout); callManager.detach(); disconnectSocket(); dispatch(chat.reset()); };
 }

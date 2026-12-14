@@ -135,3 +135,14 @@ test('restart: messages written before closing the app are restored, shown, and 
   await localStore.clearLocalData();
   assert.equal((await localStore.getStore().all('outbox')).length, 0, 'signing out leaves nothing behind');
 });
+
+test('a stalled socket (connected but never answering) falls back to HTTP immediately, with no duplicates', { skip }, async () => {
+  net = { connected: true, online: true };
+  let socketAttempts = 0;
+  startOutbox({ ack: async () => { socketAttempts += 1; return { ok: false, error: { code: 'TIMEOUT' } }; } });
+  await send('through a dead socket');
+  await until(() => mine().length === 1 && !mine()[0].id.startsWith('tmp_'), 3000, 'delivered over HTTP');
+  assert.equal(socketAttempts, 1, 'tried the socket once, then HTTP');
+  assert.deepEqual(await serverTexts('through a dead socket'), ['through a dead socket']);
+  assert.equal(mine()[0].queued, undefined, 'never shown as stuck');
+});
