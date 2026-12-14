@@ -28,5 +28,12 @@
 4. Two accounts exchange a message live.
 5. Voice and video call between two devices on different networks (mobile data vs Wi-Fi). If audio never connects, TURN is missing or misconfigured (`/api/calls/ice-servers` should show `relayAvailable: true`).
 
+## If live updates ("Connecting…") fail through the Vercel proxy: direct mode
+Symptom: Settings → Connection check shows the API and session passing but "Live-updates endpoint answers" failing.
+1. On that page, type your Railway address (for example `https://your-app.up.railway.app`) into "Test a direct backend address" and press Test.
+2. If it passes: in Vercel → Project → Settings → Environment Variables add `VITE_SOCKET_URL` = that address (https, no trailing slash) and **redeploy** (Vite reads it at build time).
+3. On Railway make sure `CLIENT_ORIGIN` is exactly your Vercel URL (browsers block the connection otherwise).
+The browser then connects straight to the API with real WebSockets. It cannot use the cookie there (the cookie belongs to your Vercel domain), so it fetches a 60-second, single-use ticket through the normal authenticated API (`POST /api/auth/socket-ticket`). The ticket is bound to your session, rejected after first use or expiry, invalidated by sign-out or device removal, and only accepted from a page on `CLIENT_ORIGIN`. Normal API calls still go through the Vercel proxy.
+
 ## Later improvement
 A custom domain with `app.example.com` + `api.example.com` lets the browser reach the API directly with WebSocket (build with `VITE_SOCKET_TRANSPORT=websocket`) and removes the proxy hop.

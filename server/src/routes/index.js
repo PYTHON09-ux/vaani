@@ -24,6 +24,7 @@ router.post('/auth/otp/request', otpRequestLimiter, deviceContext, validate(otpR
 router.post('/auth/otp/verify', otpVerifyLimiter, deviceContext, validate(otpVerifyBody), auth.verifyOtp);
 router.get('/auth/me', requireAuth, auth.me);
 router.post('/auth/logout', requireAuth, auth.logout);
+router.post('/auth/socket-ticket', requireAuth, auth.socketTicket); // for direct-to-API live connections (docs/DEPLOYMENT.md)
 
 // /api/users
 router.patch('/users/me/profile', requireAuth, validate(profileBody), users.updateProfile);

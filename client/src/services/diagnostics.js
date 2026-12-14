@@ -3,7 +3,7 @@
 const looksLikeHtml = (t) => /^\s*<(!doctype|html)/i.test(t);
 
 export async function runDiagnostics(env) {
-  const { fetchImpl = fetch.bind(globalThis), origin, online, socket, lastSocketError, sw } = env;
+  const { fetchImpl = fetch.bind(globalThis), origin, online, socket, lastSocketError, sw, directUrl, mode } = env;
   const out = [];
   const add = (id, ok, title, detail, hint) => out.push({ id, ok, title, detail, hint });
 
@@ -33,10 +33,24 @@ export async function runDiagnostics(env) {
     else add('handshake', false, 'Live-updates endpoint answers', `HTTP ${r.status}: ${text.slice(0, 120)}`, r.status >= 500 || r.status === 502 || r.status === 504 ? 'The proxy or backend failed. Check the Railway logs.' : 'The backend answered, but not with a Socket.IO handshake.');
   } catch (e) { add('handshake', false, 'Live-updates endpoint answers', e.message, 'The request failed or was cut off by the proxy.'); }
 
+  // 3b) Can the browser reach the API's own domain for live updates, bypassing the frontend proxy?
+  if (directUrl) {
+    const base = directUrl.replace(/\/+$/, '');
+    if (!/^https:\/\//.test(base)) add('direct', false, 'Direct connection to the backend', base, 'Use the full https:// address of your backend, for example https://your-app.up.railway.app');
+    else {
+      try {
+        const r = await fetchImpl(`${base}/socket.io/?EIO=4&transport=polling&t=${Date.now()}`, { cache: 'no-store', credentials: 'omit' });
+        const text = await r.text();
+        if (r.ok && text.startsWith('0{')) add('direct', true, 'Direct connection to the backend', `${base} answers the Socket.IO handshake`, 'This works. To use it: add VITE_SOCKET_URL=' + base + ' to your frontend (Vercel) environment variables, redeploy, and confirm CLIENT_ORIGIN on Railway is ' + origin + '.');
+        else add('direct', false, 'Direct connection to the backend', `HTTP ${r.status}: ${text.slice(0, 100)}`, 'The address answered, but not with a Socket.IO handshake. Check it is your backend (not the frontend) and that the backend is running the latest code.');
+      } catch (e) { add('direct', false, 'Direct connection to the backend', `${base}: ${e.message}`, `The browser could not reach it. Either the address is wrong or the backend is down, or the backend blocked this website: CLIENT_ORIGIN on Railway must be exactly ${origin} (no trailing slash).`); }
+    }
+  }
+
   // 4) State of the app's own connection.
   const connected = !!socket?.connected;
   const transport = socket?.io?.engine?.transport?.name ?? 'none';
-  add('socket', connected, 'Live connection established', connected ? `connected via ${transport}` : `not connected${lastSocketError ? `, last error: ${lastSocketError}` : ''}`,
+  add('socket', connected, 'Live connection established', connected ? `connected via ${transport}${mode ? ` (${mode} mode)` : ''}` : `not connected${mode ? ` (${mode} mode)` : ''}${lastSocketError ? `, last error: ${lastSocketError}` : ''}`,
     connected ? null
       : /FORBIDDEN_ORIGIN/.test(lastSocketError ?? '') ? `The server rejected this website address (${origin}). Set CLIENT_ORIGIN on Railway to exactly ${origin} (no trailing slash) and redeploy the backend.`
       : /UNAUTHENTICATED|AUTH_ERROR/.test(lastSocketError ?? '') ? 'The server did not accept your session for the live connection. Sign out and in again.'

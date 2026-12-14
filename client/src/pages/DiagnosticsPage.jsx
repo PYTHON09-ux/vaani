@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { getSocket } from '../services/socket.js';
+import { directSocketUrl, getSocket, socketMode } from '../services/socket.js';
 import { runDiagnostics } from '../services/diagnostics.js';
 import { Spinner } from '../components/common/ui.jsx';
 
@@ -9,14 +9,15 @@ export default function DiagnosticsPage() {
   const connected = useSelector((s) => s.chat.connected);
   const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [candidate, setCandidate] = useState('');
 
   const run = useCallback(async () => {
     setBusy(true);
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration('/').catch(() => null) : null;
-    setResults(await runDiagnostics({ origin: location.origin, online: navigator.onLine !== false, socket: getSocket(), lastSocketError, sw: reg?.active ? (navigator.serviceWorker.controller ? 'controlling this page' : 'installed') : null }));
+    setResults(await runDiagnostics({ directUrl: candidate.trim() || directSocketUrl(), mode: socketMode(), origin: location.origin, online: navigator.onLine !== false, socket: getSocket(), lastSocketError, sw: reg?.active ? (navigator.serviceWorker.controller ? 'controlling this page' : 'installed') : null }));
     setBusy(false);
-  }, [lastSocketError]);
-  useEffect(() => { run(); }, [connected]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lastSocketError, candidate]);
+  useEffect(() => { run(); }, [connected]); // eslint-disable-line react-hooks/exhaustive-deps (the candidate address is only tested when you press the button)
 
   const resetCache = async () => {
     if (!window.confirm('Reset the app cache and reload? You stay signed in; unsent drafts and queued messages are kept.')) return;
@@ -33,6 +34,14 @@ export default function DiagnosticsPage() {
       <div className="mt-4 flex gap-2">
         <button onClick={run} disabled={busy} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-ink disabled:opacity-60">{busy ? 'Checking…' : 'Run again'}</button>
         <button onClick={resetCache} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold">Reset app cache</button>
+      </div>
+      <div className="mt-6 rounded-2xl border border-line bg-surface p-4">
+        <label htmlFor="direct" className="font-semibold">Test a direct backend address</label>
+        <p className="mt-1 text-sm text-muted">If live updates fail through the website's proxy, try your backend's own address, for example <code>https://your-app.up.railway.app</code>. This only tests; nothing changes until you set <code>VITE_SOCKET_URL</code> and redeploy.</p>
+        <div className="mt-2 flex gap-2">
+          <input id="direct" value={candidate} onChange={(e) => setCandidate(e.target.value)} placeholder="https://…" autoCapitalize="none" spellCheck={false} className="min-h-10 min-w-0 flex-1 rounded-xl border border-line bg-bg px-3 text-sm outline-none focus:border-brand" />
+          <button onClick={run} disabled={busy || !candidate.trim()} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold disabled:opacity-50">Test</button>
+        </div>
       </div>
       {!results && <div className="mt-6 text-brand"><Spinner className="h-5 w-5" /></div>}
       <ul className="mt-6 space-y-3">

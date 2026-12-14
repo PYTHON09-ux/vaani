@@ -6,6 +6,7 @@ import { COOKIE } from '../utils/cookies.js';
 import { ApiError } from '../utils/ApiError.js';
 import { logger } from '../utils/logger.js';
 import { findActiveSession } from '../services/session.service.js';
+import { redeemTicket } from '../services/socketTicket.js';
 import { Conversation } from '../models/Conversation.js';
 import { User } from '../models/User.js';
 import { emitToUsers, setIo, sessionRoom, trackConnect, trackDisconnect, userRoom } from '../services/realtime.js';
@@ -45,8 +46,16 @@ export function attachSocketServer(httpServer) {
     try {
       const origin = socket.handshake.headers.origin;
       if (origin && origin !== env.CLIENT_ORIGIN) return next(new Error('FORBIDDEN_ORIGIN'));
-      const cookies = parseCookie(socket.handshake.headers.cookie || '');
-      const session = await findActiveSession(cookies[COOKIE.session]);
+      let session;
+      const ticket = socket.handshake.auth?.ticket;
+      if (ticket) {
+        // Direct connection (no cookie): a ticket is only honoured from a browser page on our own site.
+        if (origin !== env.CLIENT_ORIGIN) return next(new Error('FORBIDDEN_ORIGIN'));
+        session = await redeemTicket(ticket);
+      } else {
+        const cookies = parseCookie(socket.handshake.headers.cookie || '');
+        session = await findActiveSession(cookies[COOKIE.session]);
+      }
       if (!session) return next(new Error('UNAUTHENTICATED'));
       const user = session.userId;
       if (user.status !== 'active') return next(new Error('PROFILE_INCOMPLETE'));

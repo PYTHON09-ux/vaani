@@ -6,6 +6,7 @@ import { issueCsrfToken } from '../middleware/csrf.js';
 import { clearSessionCookie, setSessionCookie } from '../utils/cookies.js';
 import { env } from '../config/env.js';
 import { disconnectSession } from '../services/realtime.js';
+import { createTicket } from '../services/socketTicket.js';
 import { removeSessionSubscriptions } from '../services/push.service.js';
 
 export const csrf = (req, res) => ok(res, { csrfToken: issueCsrfToken(req, res) });
@@ -35,3 +36,5 @@ export const logout = asyncHandler(async (req, res) => {
   clearSessionCookie(res);
   ok(res, { loggedOut: true });
 });
+
+export const socketTicket = (req, res) => ok(res, { ticket: createTicket(req.auth.session._id, req.auth.user._id), expiresInSeconds: 60 });

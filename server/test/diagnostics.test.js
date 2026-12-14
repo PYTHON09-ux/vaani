@@ -62,3 +62,20 @@ test('degraded mode: polls only while the socket is down, online and visible; st
   online = true; await new Promise((r) => setTimeout(r, 80));
   assert.equal(calls, during, 'cleanup stops it for good');
 });
+
+test('direct-connection test: success explains how to enable it; CORS/typo/backend-down failures are told apart', { skip }, async () => {
+  const go = (fetchImpl, directUrl) => runDiagnostics({ fetchImpl, origin: 'https://myapp.vercel.app', online: true, socket: null, directUrl, mode: 'proxy (long-polling)' }).then(byId);
+  const ok = await go(async (url) => (url.startsWith('https://api.example.com/socket.io/') ? new Response('0{"sid":"abc"}') : via({}, U.alice.cookie)(url)), 'https://api.example.com/');
+  assert.equal(ok.direct.ok, true);
+  assert.match(ok.direct.hint, /VITE_SOCKET_URL=https:\/\/api\.example\.com/);
+  assert.match(ok.direct.hint, /CLIENT_ORIGIN on Railway is https:\/\/myapp\.vercel\.app/);
+  const blocked = await go(async (url) => { if (url.startsWith('https://api.example.com')) throw new TypeError('Failed to fetch'); return via({}, U.alice.cookie)(url); }, 'https://api.example.com');
+  assert.equal(blocked.direct.ok, false);
+  assert.match(blocked.direct.hint, /CLIENT_ORIGIN on Railway must be exactly https:\/\/myapp\.vercel\.app/);
+  const frontend = await go(async (url) => (url.startsWith('https://other.example') ? html() : via({}, U.alice.cookie)(url)), 'https://other.example');
+  assert.match(frontend.direct.hint, /not the frontend/);
+  assert.equal((await go(via({}, U.alice.cookie), 'http://insecure.example')).direct.ok, false, 'http addresses are refused');
+  assert.equal((await go(via({}, U.alice.cookie), undefined)).direct, undefined, 'no step when no address is given');
+  const mode = await runDiagnostics({ fetchImpl: via({}, U.alice.cookie), origin: 'x', online: true, socket: { connected: true, io: { engine: { transport: { name: 'websocket' } } } }, mode: 'direct' });
+  assert.equal(byId(mode).socket.detail, 'connected via websocket (direct mode)');
+});
