@@ -43,7 +43,7 @@ export function startRealtime(store, userId, connectArgs = []) {
     if (reason === 'io server disconnect') dispatch(bootstrap()); // session revoked: re-check auth, which routes to login
   });
   socket.on('connect_error', (err) => {
-    dispatch(chat.setConnectionError(err.message || 'connection failed')); // surfaced in the UI and in Settings → Connection check
+    dispatch(chat.setConnectionError(err.message || 'connection failed')); // shown in the live-updates banner
     if (['UNAUTHENTICATED', 'AUTH_ERROR'].includes(err.message)) dispatch(bootstrap());
   });
   // If the socket can't connect, keep the app usable by polling for new data until it does.

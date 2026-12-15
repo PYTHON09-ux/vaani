@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Avatar, Spinner } from '../common/ui.jsx';
+import Icon from '../common/Icon.jsx';
 import MessageBubble from './MessageBubble.jsx';
 import Composer from './Composer.jsx';
 import InfoPanel from '../groups/InfoPanel.jsx';
@@ -140,7 +141,7 @@ export default function ChatView() {
           <span className="flex gap-1">
             {[false, true].map((video) => (
               <button key={String(video)} disabled={!connected || call.phase !== 'idle'} onClick={() => callManager.startCall({ conversationId: id, peer: convo.peer, video })}
-                aria-label={`${video ? 'Video' : 'Voice'} call ${convo.title}`} title={`${video ? 'Video' : 'Voice'} call`} className="grid h-10 w-10 place-items-center rounded-xl text-lg hover:bg-bg disabled:opacity-40">{video ? '🎥' : '📞'}</button>
+                aria-label={`${video ? 'Video' : 'Voice'} call ${convo.title}`} title={`${video ? 'Video' : 'Voice'} call`} className="grid h-10 w-10 place-items-center rounded-xl text-brand hover:bg-bg disabled:opacity-40"><Icon name={video ? 'video' : 'phone'} className="h-5 w-5" /></button>
             ))}
           </span>
         )}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMediaUrl } from '../../hooks/useMediaUrl.js';
 import { downloadFile, getMediaUrl } from '../../services/media.js';
 import { formatDuration, formatSize } from '../../utils/files.js';
+import Icon from '../common/Icon.jsx';
 
 function Lightbox({ src, name, onClose }) {
   useEffect(() => {
@@ -64,7 +65,7 @@ function VoiceNote({ a }) {
   return (
     <div className="flex w-56 items-center gap-3">
       <button onClick={toggle} aria-label={playing ? 'Pause voice message' : 'Play voice message'} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-current/15">
-        <span aria-hidden>{playing ? '❚❚' : '▶'}</span>
+        <Icon name={playing ? 'pause' : 'play'} className={`h-4 w-4 ${playing ? '' : 'translate-x-px'}`} />
       </button>
       <div className="min-w-0 flex-1">
         <Waveform peaks={a.waveform} progress={progress} />

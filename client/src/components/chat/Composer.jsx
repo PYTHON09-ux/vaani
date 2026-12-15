@@ -8,6 +8,7 @@ import { formatDuration, formatSize } from '../../utils/files.js';
 import EmojiPicker from './EmojiPicker.jsx';
 import StickerPicker from './StickerPicker.jsx';
 import { Waveform } from '../media/Attachments.jsx';
+import Icon from '../common/Icon.jsx';
 
 const MAX = 4000;
 const MB = 1048576;
@@ -105,7 +106,7 @@ export default function Composer({ conversationId, replyTo, editing, onCancel, o
   if (voice.state === 'recording' || voiceBusy) {
     return (
       <div className="flex items-center gap-3 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" role="group" aria-label="Voice message">
-        <button onClick={voice.cancel} disabled={voiceBusy} aria-label="Discard recording" className="rounded-xl border border-line px-3 py-2 text-sm">✕</button>
+        <button onClick={voice.cancel} disabled={voiceBusy} aria-label="Discard recording" className="grid h-10 w-10 place-items-center rounded-xl border border-line"><Icon name="x" className="h-5 w-5" /></button>
         <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger" aria-hidden />
         <span className="font-mono text-sm" aria-live="off">{formatDuration(voiceBusy ? 0 : voice.elapsed)}</span>
         <Waveform peaks={voice.live} className="min-w-0 flex-1 text-brand" />
@@ -114,7 +115,7 @@ export default function Composer({ conversationId, replyTo, editing, onCancel, o
     );
   }
 
-  const iconBtn = 'grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg hover:bg-bg';
+  const iconBtn = 'grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-bg hover:text-ink';
   const toggle = (name) => setPanel((p) => (p === name ? null : name));
   return (
     <div className="border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -144,21 +145,21 @@ export default function Composer({ conversationId, replyTo, editing, onCancel, o
         {panel === 'sticker' && <StickerPicker onPick={(s) => { setPanel(null); onSend({ sticker: s }); }} />}
         {panel === 'attach' && (
           <div role="menu" className="absolute bottom-full left-0 z-30 mb-2 w-48 rounded-xl border border-line bg-surface p-1 shadow-xl">
-            <button role="menuitem" onClick={() => media.current.click()} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-bg">🖼️ Photos &amp; videos</button>
-            <button role="menuitem" onClick={() => docs.current.click()} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-bg">📄 Document or file</button>
+            <button role="menuitem" onClick={() => media.current.click()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-bg"><Icon name="video" className="h-4 w-4" /> Photos &amp; videos</button>
+            <button role="menuitem" onClick={() => docs.current.click()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-bg"><Icon name="paperclip" className="h-4 w-4" /> Document or file</button>
           </div>
         )}
         <input ref={media} type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
         <input ref={docs} type="file" hidden multiple onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-        {!editing && <button onClick={() => toggle('attach')} aria-label="Attach files" aria-expanded={panel === 'attach'} className={iconBtn}>📎</button>}
-        <button onClick={() => toggle('emoji')} aria-label="Emoji" aria-expanded={panel === 'emoji'} className={iconBtn}>😊</button>
-        {!editing && <button onClick={() => toggle('sticker')} aria-label="Stickers" aria-expanded={panel === 'sticker'} className={iconBtn}>🏷️</button>}
+        {!editing && <button onClick={() => toggle('attach')} aria-label="Attach files" aria-expanded={panel === 'attach'} className={iconBtn}><Icon name="paperclip" /></button>}
+        <button onClick={() => toggle('emoji')} aria-label="Emoji" aria-expanded={panel === 'emoji'} className={iconBtn}><Icon name="smile" /></button>
+        {!editing && <button onClick={() => toggle('sticker')} aria-label="Stickers" aria-expanded={panel === 'sticker'} className={iconBtn}><Icon name="sticker" /></button>}
         <label htmlFor="composer" className="sr-only">Message</label>
         <textarea id="composer" ref={ref} rows={1} value={text} onChange={onChange} onBlur={stopTyping} maxLength={MAX} placeholder={tray.length ? 'Add a caption' : 'Write a message'}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } if (e.key === 'Escape') { setPanel(null); onCancel(); } }}
           className="max-h-36 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-line bg-bg px-4 py-2.5 text-[15px] outline-none focus:border-brand" />
         {!editing && !text.trim() && tray.length === 0
-          ? <button onClick={voice.start} aria-label="Record a voice message" className="min-h-11 rounded-2xl bg-brand px-4 text-brand-ink">🎤</button>
+          ? <button onClick={voice.start} aria-label="Record a voice message" title="Record a voice message" className="grid h-11 w-12 place-items-center rounded-2xl bg-brand text-brand-ink"><Icon name="mic" /></button>
           : <button onClick={submit} disabled={editing ? !text.trim() : !canSend} className="min-h-11 rounded-2xl bg-brand px-5 text-sm font-semibold text-brand-ink disabled:opacity-50">{editing ? 'Save' : uploading ? 'Uploading…' : 'Send'}</button>}
       </div>
     </div>

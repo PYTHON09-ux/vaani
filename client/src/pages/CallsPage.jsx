@@ -4,6 +4,7 @@ import { api, toPlainError } from '../services/api.js';
 import { callManager } from '../features/calls/callManager.js';
 import { useCall } from '../features/calls/useCall.js';
 import { Avatar, Spinner } from '../components/common/ui.jsx';
+import Icon from '../components/common/Icon.jsx';
 import { formatListTime } from '../utils/format.js';
 import { formatDuration } from '../utils/files.js';
 
@@ -23,23 +24,27 @@ export default function CallsPage() {
       {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
       {!calls && !error && <div className="mt-8 text-brand"><Spinner className="h-5 w-5" /></div>}
       {calls?.length === 0 && <p className="mt-8 text-muted">No calls yet. Open a chat and tap the phone or camera icon.</p>}
-      <ul className="mt-6 space-y-2">
+      <ul className="mt-6 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {calls?.map((c) => {
-          const bad = ['missed', 'declined', 'busy', 'failed'].includes(c.status) && c.direction === 'incoming';
+          const missed = ['missed', 'declined', 'busy', 'failed'].includes(c.status) && c.direction === 'incoming';
+          const icon = missed ? 'phoneMissed' : c.direction === 'outgoing' ? 'phoneOut' : 'phoneIn';
+          const detail = c.status === 'ended' && c.durationSec ? formatDuration(c.durationSec * 1000) : LABEL[c.status] ?? c.status;
           return (
-            <li key={c.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
-              <Avatar name={c.peer?.displayName} mediaId={c.peer?.avatarId} />
+            <li key={c.id} className="flex items-center gap-3 p-3">
+              <Avatar name={c.peer?.displayName} mediaId={c.peer?.avatarId} size="h-12 w-12" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{c.peer?.displayName ?? 'Unknown'}</p>
-                <p className={`text-sm ${bad ? 'text-danger' : 'text-muted'}`}>
-                  {c.direction === 'outgoing' ? '↗ Outgoing' : '↙ Incoming'} · {c.video ? 'Video' : 'Voice'} · {c.status === 'ended' && c.durationSec ? formatDuration(c.durationSec * 1000) : LABEL[c.status] ?? c.status} · {formatListTime(c.createdAt)}
+                <p className={`truncate font-semibold ${missed ? 'text-danger' : ''}`}>{c.peer?.displayName ?? 'Unknown'}</p>
+                <p className="flex items-center gap-1.5 text-sm text-muted">
+                  <span className={missed ? 'text-danger' : c.direction === 'outgoing' ? 'text-emerald-600' : 'text-brand'}><Icon name={icon} className="h-4 w-4" /></span>
+                  <span className="sr-only">{missed ? 'Missed' : c.direction === 'outgoing' ? 'Outgoing' : 'Incoming'}</span>
+                  {c.video ? 'Video' : 'Voice'} · {detail} · {formatListTime(c.createdAt)}
                 </p>
               </div>
               {c.peer && (
                 <span className="flex gap-1">
                   {[false, true].map((video) => (
                     <button key={String(video)} disabled={!connected || current.phase !== 'idle'} onClick={() => callManager.startCall({ conversationId: c.conversationId, peer: c.peer, video })}
-                      aria-label={`${video ? 'Video' : 'Voice'} call ${c.peer.displayName}`} className="rounded-xl border border-line px-3 py-2 hover:bg-bg disabled:opacity-50">{video ? '🎥' : '📞'}</button>
+                      aria-label={`${video ? 'Video' : 'Voice'} call ${c.peer.displayName}`} title={`${video ? 'Video' : 'Voice'} call`} className="grid h-10 w-10 place-items-center rounded-full text-brand hover:bg-bg disabled:opacity-40"><Icon name={video ? 'video' : 'phone'} className="h-5 w-5" /></button>
                   ))}
                 </span>
               )}

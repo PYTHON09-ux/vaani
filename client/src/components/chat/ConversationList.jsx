@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Link, NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { Avatar, Spinner } from '../common/ui.jsx';
 import { formatListTime } from '../../utils/format.js';
 import NewChatPanel from './NewChatPanel.jsx';
@@ -59,7 +59,7 @@ export default function ConversationList() {
       {!connected && (
         <p role="status" className="mx-4 mb-2 rounded-lg bg-bg px-3 py-2 text-xs text-muted">
           Live updates are connecting… Messages still send and new ones appear every few seconds.
-          {connectionError && <> Problem: <b>{connectionError}</b>.</>} <Link to="/app/settings/diagnostics" className="font-semibold text-brand underline">Run connection check</Link>
+          {connectionError && <> ({connectionError})</>}
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">

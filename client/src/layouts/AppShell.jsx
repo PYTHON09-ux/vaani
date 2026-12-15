@@ -4,6 +4,7 @@ import { logout } from '../features/auth/authSlice.js';
 import { Avatar, Logo, ThemeToggle } from '../components/common/ui.jsx';
 import CallOverlay from '../components/calls/CallOverlay.jsx';
 import PwaBanners from '../components/common/PwaBanners.jsx';
+import CallBar from '../components/calls/CallBar.jsx';
 
 const NAV = [
   { to: '/app', label: 'Chats', end: true },
@@ -44,6 +45,7 @@ export default function AppShell() {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <CallBar />
         <PwaBanners />
         <main className="min-h-0 flex-1 overflow-y-auto"><Outlet /></main>
       </div>

@@ -11,6 +11,7 @@ const idle = () => ({
   callId: null, conversationId: null, peer: null, video: false, direction: null,
   muted: false, cameraOff: false, remoteMuted: false, remoteVideoOff: false, reconnecting: false, accepting: false,
   quality: null, startedAt: null, error: null, endedText: null, durationSec: 0, localStream: null, remoteStream: null, relay: false,
+  minimized: false, viaPush: false, outputId: null,
 });
 
 export function friendlyMediaError(e, video) {
@@ -104,7 +105,7 @@ export class CallManager {
     const r = await this.ack('call:invite', { conversationId, video });
     if (!r.ok) return this.fail(r.error.message);
     if (this.cancelled) { await this.ack('call:end', { callId: r.data.callId }); return this.reset(); }
-    this.set({ callId: r.data.callId, phase: 'outgoing' });
+    this.set({ callId: r.data.callId, phase: 'outgoing', viaPush: !!r.data.viaPush });
     return undefined;
   }
 
@@ -219,6 +220,10 @@ export class CallManager {
   }
 
   // ---- controls ----
+  // Minimising only changes the layout: the call, its audio and its peer connection are untouched, so you can keep
+  // using the app (chats, calls list, settings) while the call continues.
+  setMinimized(minimized) { if (!['idle', 'incoming'].includes(this.state.phase)) this.set({ minimized: !!minimized }); }
+  setOutput(outputId) { this.set({ outputId }); }
   toggleMute() {
     const track = this.state.localStream?.getAudioTracks()[0];
     if (!track) return;

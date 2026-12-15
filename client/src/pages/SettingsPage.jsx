@@ -16,7 +16,6 @@ export default function SettingsPage() {
         <Row to="/app/profile" title="Profile" desc="Your photo, name and about." />
         <Row to="/app/settings/notifications" title="Notifications" desc="Push alerts, previews and what to be notified about." />
         <Row to="/app/settings/devices" title="Devices" desc="Where you're signed in." />
-        <Row to="/app/settings/diagnostics" title="Connection check" desc="Find out why live updates or messages are not working." />
         <section className="rounded-2xl border border-line bg-surface p-4">
           <p className="font-semibold">Install the app</p>
           {standalone ? <p className="text-sm text-muted">Vaani is installed on this device.</p>

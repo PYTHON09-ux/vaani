@@ -18,7 +18,6 @@ import ChatsHome from './pages/ChatsHome.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
-import DiagnosticsPage from './pages/DiagnosticsPage.jsx';
 import CallsPage from './pages/CallsPage.jsx';
 import DevicesPage from './pages/DevicesPage.jsx';
 
@@ -73,7 +72,6 @@ export default function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/notifications" element={<NotificationsPage />} />
         <Route path="settings/devices" element={<DevicesPage />} />
-        <Route path="settings/diagnostics" element={<DiagnosticsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

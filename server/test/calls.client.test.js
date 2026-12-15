@@ -191,3 +191,33 @@ test('call quality is derived from RTT and packet loss between samples', { skip 
   const first = qualityFromStats(report(0.05, 0, 100));
   assert.equal(qualityFromStats(report(0.05, 12, 188), first.sample).quality, 'poor', '12% loss since the last sample');
 });
+
+test('minimising only changes the layout: the call continues and chat messages keep working during it', { skip }, async () => {
+  const a = await makeClient('alice'), b = await makeClient('bob');
+  a.m.setMinimized(true);
+  assert.equal(a.m.getState().minimized, false, 'nothing to minimise while idle');
+  await a.m.startCall({ conversationId: dm.ab, peer: peerOf('bob'), video: false });
+  await until(() => phase(b) === 'incoming', 3000);
+  b.m.setMinimized(true);
+  assert.equal(b.m.getState().minimized, false, 'an incoming call cannot be minimised');
+  await b.m.accept();
+  await until(() => phase(a) === 'active' && phase(b) === 'active', 4000);
+
+  a.m.setMinimized(true);
+  assert.equal(a.m.getState().minimized, true);
+  const pc = FakePc.all.at(-1);
+  assert.equal(pc.closed, undefined, 'the peer connection is untouched by minimising');
+  // chat while on the call: send a message on the same socket the call uses
+  const got = new Promise((res) => b.socket.once('message:new', res));
+  const ack = await new Promise((res) => a.socket.timeout(3000).emit('message:send', { conversationId: dm.ab, clientId: `during-call-${Date.now()}`, text: 'sending while on a call' }, (e, r) => res(r)));
+  assert.ok(ack.ok);
+  assert.equal((await got).message.text, 'sending while on a call');
+  assert.equal(phase(a), 'active', 'the call is still up');
+  a.m.setMinimized(false);
+  assert.equal(a.m.getState().minimized, false);
+  await a.m.end();
+  await until(() => phase(a) === 'ended' && phase(b) === 'ended', 3000);
+  a.m.setMinimized(true); // allowed while the end notice shows, then everything resets
+  await until(() => phase(a) === 'idle', 2000);
+  assert.equal(a.m.getState().minimized, false, 'state resets for the next call');
+});
